@@ -112,4 +112,19 @@ int main() {
     ctr_taken.ctr = 2u;
     branch_interpreter.step(ctr_taken);
     assert(ctr_taken.ctr == 1u && ctr_taken.pc == 8u);
+
+    // Interpreter uses the same bounded GuestMemory object for instruction fetch,
+    // lwz and stw, including non-zero guest virtual bases.
+    nr360::GuestMemory mapped_memory(0x100, 0x1000);
+    mapped_memory.write32(0x1000, (32u << 26) | (5u << 21) | (3u << 16)); // lwz r5,0(r3)
+    mapped_memory.write32(0x1004, (36u << 26) | (5u << 21) | (3u << 16) | 4u); // stw r5,4(r3)
+    mapped_memory.write32(0x1080, 0x1234abcdu);
+    nr360::CpuState mapped_state{};
+    mapped_state.pc = 0x1000;
+    mapped_state.gpr[3] = 0x1080;
+    nr360::Interpreter mapped_interpreter(mapped_memory);
+    mapped_interpreter.step(mapped_state);
+    assert(mapped_state.gpr[5] == 0x1234abcdu);
+    mapped_interpreter.step(mapped_state);
+    assert(mapped_memory.read32(0x1084) == 0x1234abcdu);
 }
