@@ -65,13 +65,21 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         return;
     }
     case Op::RotateLeftWordImmediateMask:
-    case Op::RotateLeftWordImmediateInsert: {
+    case Op::RotateLeftWordImmediateInsert:
+    case Op::RotateLeftWordRegisterMask:
+    case Op::RotateLeftWordRegisterMask: {
         if (i.record)
             throw std::runtime_error("record-form PowerPC rotate requires CR0 update");
         load_gpr(out, i.rt, 9);
         // PPC rotate-left is ARM64 ROR by (32 - SH) modulo 32.
-        const unsigned ror_amount = (32u - i.shift) & 31u;
-        out.extr_w(10, 9, 9, ror_amount);
+        if (i.op == Op::RotateLeftWordRegisterMask) {
+            load_gpr(out, i.rb, 10);
+            out.sub_w(12, 31, 10); // negate shift; low five bits implement PPC rotate-left
+            out.rorv_w(10, 9, 12);
+        } else {
+            const unsigned ror_amount = (32u - i.shift) & 31u;
+            out.extr_w(10, 9, 9, ror_amount);
+        }
         const std::uint32_t mask = ppc_mask(i.mask_begin, i.mask_end);
         emit_u32(out, 12, mask);
         out.and_w(11, 10, 12);
