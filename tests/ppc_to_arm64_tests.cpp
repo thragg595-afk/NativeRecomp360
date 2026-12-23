@@ -156,11 +156,11 @@ int main() {
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (60u << 1), // andc r4,r3,r5
         (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (412u << 1) // orc r7,r6,r8
     }, 0x3f80);
-    assert(complement_logic.size() == 12u * 4u);
+    assert(complement_logic.size() == 10u * 4u);
     assert(word_at(complement_logic, 2) == 0x2a2a03eau); // mvn w10,w10
     assert(word_at(complement_logic, 3) == 0x0a0a012bu); // and w11,w9,w10
-    assert(word_at(complement_logic, 8) == 0x2a2a03eau); // mvn w10,w10
-    assert(word_at(complement_logic, 9) == 0x2a0a012bu); // orr w11,w9,w10
+    assert(word_at(complement_logic, 7) == 0x2a2a03eau); // mvn w10,w10
+    assert(word_at(complement_logic, 8) == 0x2a0a012bu); // orr w11,w9,w10
 
     // PPC effective addresses are 32-bit and wrap at 0xffffffff.
     // The branch at 0xfffffffc targets the second instruction at address 0.
