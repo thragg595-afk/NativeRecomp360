@@ -118,6 +118,19 @@ int main() {
     assert(unsigned_compare.find("cset w14, hi\n") != std::string::npos);
     assert(unsigned_compare.find("bfi w12, w11, #28, #4\n") != std::string::npos);
 
+    Instruction andi{};
+    andi.op = Op::AndImmediate;
+    andi.rt = 3; andi.ra = 4; andi.immediate = static_cast<std::int16_t>(0x1234);
+    const auto andi_asm = emit_arm64(andi);
+    assert(andi_asm.find("and w11, w9, w10\\n") != std::string::npos);
+    assert(andi_asm.find("bfi w15, w12, #28, #4\\n") != std::string::npos);
+
+    Instruction andis = andi;
+    andis.op = Op::AndImmediateShifted;
+    const auto andis_asm = emit_arm64(andis);
+    assert(andis_asm.find("lsl w10, w10, #16\\n") != std::string::npos);
+    assert(andis_asm.find("and w11, w9, w10\\n") != std::string::npos);
+
     Instruction nor{};
     nor.op = Op::NorRegister;
     nor.rt = 2; nor.ra = 3; nor.rb = 4;
@@ -244,7 +257,7 @@ int main() {
     assert(assembly.good());
     assembly << ".text\n.global nr360_backend_validation\nnr360_backend_validation:\n";
     std::vector<Instruction> validation_block{
-        addi, mulli, rotate, insert, cmpwi, cmplwi, nor,
+        addi, mulli, rotate, insert, cmpwi, cmplwi, andi, andis, nor,
         lwz, stw, lbz, lhz, stb, sth, branch, bc
     };
     assembly << emit_arm64_block(validation_block, 0x8000);

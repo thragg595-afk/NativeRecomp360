@@ -86,6 +86,30 @@ int main() {
     compare_interpreter.step(compare_state);
     assert((compare_state.cr >> 28) == 5u); // unsigned GT | XER[SO]
 
+    std::vector<std::uint8_t> and_memory(8);
+    const std::uint32_t and_program[] = {
+        (28u << 26) | (3u << 21) | (4u << 16) | 0x8000u, // andi. r4,r3,0x8000
+        (29u << 26) | (5u << 21) | (6u << 16) | 0x8000u  // andis. r6,r5,0x8000
+    };
+    for (unsigned i = 0; i < 2; ++i) {
+        const auto w = and_program[i];
+        and_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        and_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        and_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        and_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState and_state{};
+    and_state.gpr[3] = 0xffff8001u;
+    and_state.gpr[5] = 0x80000000u;
+    and_state.xer = 0x80000000u;
+    nr360::Interpreter and_interpreter(and_memory);
+    and_interpreter.step(and_state);
+    assert(and_state.gpr[4] == 0x8000u);
+    assert((and_state.cr >> 28) == 9u); // LT | SO
+    and_interpreter.step(and_state);
+    assert(and_state.gpr[6] == 0x80000000u);
+    assert((and_state.cr >> 28) == 9u); // LT | SO
+
     const std::uint32_t bc_word = (16u << 26) | (12u << 21) | (2u << 16) | 8u | 1u;
     std::vector<std::uint8_t> branch_memory(16);
     branch_memory[0] = static_cast<std::uint8_t>(bc_word >> 24);

@@ -10,6 +10,7 @@ enum class Op {
     CompareImmediate, CompareLogicalImmediate,
     RotateLeftWordImmediateMask, RotateLeftWordImmediateInsert,
     OrImmediate, OrImmediateShifted, XorImmediate, XorImmediateShifted,
+    AndImmediate, AndImmediateShifted,
     LoadByteZero, LoadHalfwordZero, LoadWordZero, StoreByte, StoreHalfword, StoreWord, Add, SubtractFrom, MultiplyLowWord, Negate,
     ExtendSignHalfword, ExtendSignByte, CountLeadingZerosWord,
     OrRegister, XorRegister, AndRegister, NorRegister, Branch, BranchConditional, Unsupported

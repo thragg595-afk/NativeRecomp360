@@ -34,6 +34,12 @@ int main() {
     assert(ori.op == nr360::Op::OrImmediate);
     assert(ori.rt == 3 && ori.ra == 4 && static_cast<std::uint16_t>(ori.immediate) == 0x1234);
 
+    const auto andi = nr360::decode_ppc(0x70641234u);
+    assert(andi.op == nr360::Op::AndImmediate && andi.rt == 3 && andi.ra == 4);
+    assert(static_cast<std::uint16_t>(andi.immediate) == 0x1234u);
+    const auto andis = nr360::decode_ppc(0x74641234u);
+    assert(andis.op == nr360::Op::AndImmediateShifted && andis.rt == 3 && andis.ra == 4);
+
     const auto oris = nr360::decode_ppc(0x64641234u);
     assert(oris.op == nr360::Op::OrImmediateShifted);
     assert(oris.rt == 3 && oris.ra == 4);

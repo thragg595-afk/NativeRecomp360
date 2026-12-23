@@ -133,6 +133,18 @@ void Interpreter::step(CpuState& state) const {
     case Op::OrImmediateShifted: state.gpr[instruction.ra] = state.gpr[instruction.rt] | (unsigned_immediate(instruction) << 16); break;
     case Op::XorImmediate: state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ unsigned_immediate(instruction); break;
     case Op::XorImmediateShifted: state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ (unsigned_immediate(instruction) << 16); break;
+    case Op::AndImmediate:
+    case Op::AndImmediateShifted: {
+        const auto mask = instruction.op == Op::AndImmediate
+            ? unsigned_immediate(instruction) : (unsigned_immediate(instruction) << 16);
+        const auto result = state.gpr[instruction.rt] & mask;
+        state.gpr[instruction.ra] = result;
+        const auto signed_result = static_cast<std::int32_t>(result);
+        const std::uint32_t cr0 = (signed_result < 0 ? 8u : (signed_result > 0 ? 4u : 2u)) |
+            ((state.xer >> 31) & 1u);
+        set_cr_field(state, 0, cr0);
+        break;
+    }
     case Op::LoadByteZero: {
         const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
         state.gpr[instruction.rt] = read_byte(address); break;

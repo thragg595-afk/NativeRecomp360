@@ -21,6 +21,11 @@ Instruction decode_ppc(std::uint32_t word) {
         out.ra = static_cast<std::uint8_t>((word >> 16) & 0x1f);
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
         break;
+    case 28: // andi. (always records CR0)
+    case 29: // andis. (always records CR0)
+        out.op = opcode == 28 ? Op::AndImmediate : Op::AndImmediateShifted;
+        out.immediate = static_cast<std::int16_t>(word & 0xffff);
+        break;
     case 20: // rlwimi
         out.op = Op::RotateLeftWordImmediateInsert;
         out.shift = static_cast<std::uint8_t>((word >> 11) & 0x1f);
@@ -119,6 +124,8 @@ std::string describe(const Instruction& i) {
     case Op::OrImmediateShifted: s << "oris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
     case Op::XorImmediate: s << "xori r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
     case Op::XorImmediateShifted: s << "xoris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::AndImmediate: s << "andi. r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::AndImmediateShifted: s << "andis. r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
     case Op::LoadByteZero: s << "lbz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::LoadHalfwordZero: s << "lhz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::StoreByte: s << "stb r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
