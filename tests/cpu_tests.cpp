@@ -504,4 +504,20 @@ int main() {
     assert((overflow_state.xer & (1u << 30)) == 0u);
     assert((overflow_state.xer & (1u << 31)) != 0u);
     assert((overflow_state.cr >> 28) == 5u); // GT | sticky SO
+
+    // OE is also honored by register carry arithmetic in the interpreter.
+    std::vector<std::uint8_t> carry_overflow_memory(4);
+    const auto addco = x_form(3, 4, 5, 10 | 512);
+    carry_overflow_memory[0] = static_cast<std::uint8_t>(addco >> 24);
+    carry_overflow_memory[1] = static_cast<std::uint8_t>(addco >> 16);
+    carry_overflow_memory[2] = static_cast<std::uint8_t>(addco >> 8);
+    carry_overflow_memory[3] = static_cast<std::uint8_t>(addco);
+    nr360::CpuState carry_overflow_state{};
+    carry_overflow_state.gpr[4] = 0x7fffffffu;
+    carry_overflow_state.gpr[5] = 1u;
+    nr360::Interpreter carry_overflow_interpreter(carry_overflow_memory);
+    carry_overflow_interpreter.step(carry_overflow_state);
+    assert(carry_overflow_state.gpr[3] == 0x80000000u);
+    assert((carry_overflow_state.xer & (1u << 30)) != 0u);
+    assert((carry_overflow_state.xer & (1u << 31)) != 0u);
 }
