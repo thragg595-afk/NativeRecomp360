@@ -46,7 +46,7 @@ int main() {
     assert(words[15] == 0x14000004u);
     assert(words[16] == 0x54000040u);
     assert(words[17] == 0xd65f03c0u);
-    assert(words[18] == 0x1a9fafeau); // cset w10, lt
+    assert(words[18] == 0x1a9fa7eau); // cset w10, lt
 
     const auto& bytes = encoder.bytes();
     assert(bytes.size() == words.size() * 4);
