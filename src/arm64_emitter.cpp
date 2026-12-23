@@ -244,9 +244,9 @@ std::string emit_arm64(const Instruction& i) {
         if (i.record) emit_record_cr0(out);
         break;
     case Op::CountLeadingZerosWord:
-        load_gpr(out, i.ra, "w9");
+        load_gpr(out, i.rt, "w9");
         out << "    clz w11, w9\n";
-        store_gpr(out, i.rt, "w11");
+        store_gpr(out, i.ra, "w11");
         if (i.record) emit_record_cr0(out);
         break;
     case Op::OrRegister:
