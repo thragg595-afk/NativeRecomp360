@@ -250,8 +250,9 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     case Op::AddExtended:
     case Op::SubtractFromCarry:
     case Op::SubtractFromExtended: {
-        if (i.overflow)
-            throw std::runtime_error("OE form of this PowerPC carry instruction is not yet lowered");
+        if (i.overflow && (i.op == Op::AddExtended ||
+                           i.op == Op::SubtractFromExtended))
+            throw std::runtime_error("OE form of adde/subfe is not yet lowered");
         load_gpr(out, i.ra, 9);
         load_gpr(out, i.rb, 10);
         if (i.op == Op::AddCarry || i.op == Op::AddExtended) {
@@ -310,6 +311,24 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         out.lslv_w(12, 12, 14);
         out.orr_w(13, 13, 12);
         store_cpu_field(out, offsetof(CpuState, xer), 13);
+
+        if (i.overflow) {
+            // addco and subfco use the signed-overflow bit of their
+            // 32-bit arithmetic result; CA has already been committed.
+            if (i.op == Op::AddCarry) {
+                out.eor_w(12, 9, 10);
+                out.mvn_w(12, 12);
+                out.eor_w(14, 9, 11);
+                out.and_w(12, 12, 14);
+            } else {
+                out.eor_w(12, 10, 9);
+                out.eor_w(14, 10, 11);
+                out.and_w(12, 12, 14);
+            }
+            emit_u32(out, 14, 31);
+            out.lsrv_w(12, 12, 14);
+            write_xer_overflow_from_flag(out, 12);
+        }
 
         if (i.record) {
             if (i.op == Op::AddExtended) out.cmp_w(10, 31);
