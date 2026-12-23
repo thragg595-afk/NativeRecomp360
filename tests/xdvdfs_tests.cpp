@@ -126,7 +126,6 @@ int main() {
     nested[descriptor + 0x14] = 33;
     nested[descriptor + 0x18] = 20;
     const std::size_t nested_root = 33 * sector;
-    put32 = put32; // keep the local little-endian writer available below
     nested[nested_root + 4] = 34; // subdirectory table at sector 34
     nested[nested_root + 8] = 20; // directory table size
     nested[nested_root + 12] = 0x10;
