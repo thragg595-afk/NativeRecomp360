@@ -86,5 +86,19 @@ int main() {
     } catch (const std::runtime_error&) {
         rejected = true;
     }
+
+    rejected = false;
+    auto truncated = image;
+    truncated.image.resize(12);
+    auto function_only = library;
+    function_only.import_thunks = {0x82000004u};
+    try {
+        (void)nr360::resolve_xex2_imports(
+            truncated, {function_only},
+            [](const std::string&, std::uint16_t, std::uint8_t)
+                -> std::optional<std::uint32_t> { return std::nullopt; });
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
     assert(rejected);
 }
