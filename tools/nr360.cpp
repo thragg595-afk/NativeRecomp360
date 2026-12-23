@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <vector>
 #include <unordered_set>
+#include <utility>
 
 namespace {
 std::vector<std::uint8_t> read_file(const std::string& path) {
@@ -28,11 +29,11 @@ int load_xex(const std::string& path) {
     const auto base = image.image_base;
     const auto entry = image.entry_point;
     nr360::GuestMemory memory(std::move(image.image), base);
-    std::cout << "Loaded XEX2 PE32 PowerPC image into guest memory\\n"
-              << "Image base: 0x" << std::hex << base << "\\n"
-              << "Entry point: 0x" << entry << "\\n"
-              << std::dec << "Mapped bytes: " << memory.size() << "\\n"
-              << "This validates and maps the image only; it does not resolve imports or execute the title.\\n";
+    std::cout << "Loaded XEX2 PE32 PowerPC image into guest memory\n"
+              << "Image base: 0x" << std::hex << base << "\n"
+              << "Entry point: 0x" << entry << "\n"
+              << std::dec << "Mapped bytes: " << memory.size() << "\n"
+              << "This validates and maps the image only; it does not resolve imports or execute the title.\n";
     return 0;
 }
 
