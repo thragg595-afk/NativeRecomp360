@@ -250,24 +250,26 @@ void Interpreter::step(CpuState& state) const {
     case Op::MoveFromCountRegister: state.gpr[instruction.rt] = state.ctr; break;
     case Op::MoveToCountRegister: state.ctr = state.gpr[instruction.rt]; break;
     case Op::AddZeroExtended: {
+        const std::uint32_t source = state.gpr[instruction.ra];
         const std::uint32_t carry_in = (state.xer >> 29) & 1u;
-        const std::uint64_t sum = std::uint64_t(state.gpr[instruction.ra]) + carry_in;
+        const std::uint64_t sum = std::uint64_t(source) + carry_in;
         state.gpr[instruction.rt] = static_cast<std::uint32_t>(sum);
         state.xer = (state.xer & ~(1u << 29)) | ((sum >> 32) ? (1u << 29) : 0u);
         if (instruction.overflow) {
-            const auto signed_sum = std::int64_t(static_cast<std::int32_t>(state.gpr[instruction.ra])) + carry_in;
+            const auto signed_sum = std::int64_t(static_cast<std::int32_t>(source)) + carry_in;
             update_xer_overflow(state, signed_sum > INT32_MAX || signed_sum < INT32_MIN);
         }
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
         break;
     }
     case Op::AddMinusOneExtended: {
+        const std::uint32_t source = state.gpr[instruction.ra];
         const std::uint32_t carry_in = (state.xer >> 29) & 1u;
-        const std::uint64_t sum = std::uint64_t(state.gpr[instruction.ra]) + 0xffffffffull + carry_in;
+        const std::uint64_t sum = std::uint64_t(source) + 0xffffffffull + carry_in;
         state.gpr[instruction.rt] = static_cast<std::uint32_t>(sum);
         state.xer = (state.xer & ~(1u << 29)) | ((sum >> 32) ? (1u << 29) : 0u);
         if (instruction.overflow) {
-            const auto signed_sum = std::int64_t(static_cast<std::int32_t>(state.gpr[instruction.ra])) - 1 + carry_in;
+            const auto signed_sum = std::int64_t(static_cast<std::int32_t>(source)) - 1 + carry_in;
             update_xer_overflow(state, signed_sum > INT32_MAX || signed_sum < INT32_MIN);
         }
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
@@ -275,17 +277,18 @@ void Interpreter::step(CpuState& state) const {
     }
     case Op::AddCarry:
     case Op::AddExtended: {
+        const std::uint32_t lhs_bits = state.gpr[instruction.ra];
+        const std::uint32_t rhs_bits = state.gpr[instruction.rb];
         const std::uint64_t carry_in = instruction.op == Op::AddExtended
             ? ((state.xer >> 29) & 1u) : 0u;
-        const std::uint64_t sum = std::uint64_t(state.gpr[instruction.ra]) +
-                                  state.gpr[instruction.rb] + carry_in;
+        const std::uint64_t sum = std::uint64_t(lhs_bits) + rhs_bits + carry_in;
         const auto result = static_cast<std::uint32_t>(sum);
         state.gpr[instruction.rt] = result;
         state.xer = (state.xer & ~(1u << 29)) |
                     ((sum >> 32) ? (1u << 29) : 0u);
         if (instruction.overflow) {
-            const auto lhs = static_cast<std::int32_t>(state.gpr[instruction.ra]);
-            const auto rhs = static_cast<std::int32_t>(state.gpr[instruction.rb]);
+            const auto lhs = static_cast<std::int32_t>(lhs_bits);
+            const auto rhs = static_cast<std::int32_t>(rhs_bits);
             const auto signed_sum = std::int64_t(lhs) + rhs + static_cast<std::int64_t>(carry_in);
             update_xer_overflow(state, signed_sum > INT32_MAX || signed_sum < INT32_MIN);
         }
