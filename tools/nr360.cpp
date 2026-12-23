@@ -55,6 +55,13 @@ int inspect_xdvdfs(const std::string& path) {
                   << "  size=" << entry.size << "  attributes=0x"
                   << std::hex << static_cast<unsigned>(entry.attributes) << std::dec << "\n";
     }
+    const auto all_entries = nr360::list_xdvdfs_entries_recursive(bytes, volume);
+    std::cout << "Recursive entries: " << all_entries.size() << "\n";
+    for (const auto& entry : all_entries) {
+        std::cout << (entry.is_directory ? "[DIR]  " : "[FILE] ")
+                  << entry.path << "  sector=" << entry.start_sector
+                  << "  size=" << entry.size << "\n";
+    }
     std::cout << "Note: read-only filesystem metadata inspection; no security bypass or game execution.\n";
     return 0;
 }
