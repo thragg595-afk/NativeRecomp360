@@ -10,6 +10,7 @@ add_library(recomp_core
     src/cpu.cpp
     src/guest_memory.cpp
     src/jit_memory.cpp
+    src/jit_memory_helpers.cpp
     src/arm64_emitter.cpp
     src/arm64_encoder.cpp
     src/ppc_to_arm64.cpp
@@ -91,3 +92,8 @@ add_executable(xex_loader_tests tests/xex_loader_tests.cpp)
 target_link_libraries(xex_loader_tests PRIVATE recomp_core)
 target_compile_options(xex_loader_tests PRIVATE -UNDEBUG)
 add_test(NAME xex_loader_tests COMMAND xex_loader_tests)
+
+add_executable(jit_memory_helpers_tests tests/jit_memory_helpers_tests.cpp)
+target_link_libraries(jit_memory_helpers_tests PRIVATE recomp_core)
+target_compile_options(jit_memory_helpers_tests PRIVATE -UNDEBUG)
+add_test(NAME jit_memory_helpers_tests COMMAND jit_memory_helpers_tests)
