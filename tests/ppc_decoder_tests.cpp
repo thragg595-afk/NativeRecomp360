@@ -16,6 +16,11 @@ int main() {
     assert(addi.op == nr360::Op::AddImmediate);
     assert(addi.rt == 3 && addi.ra == 0 && addi.immediate == 1);
 
+    const auto insert = nr360::decode_ppc((20u << 26) | (3u << 21) | (4u << 16) | (8u << 11) | (28u << 6) | (3u << 1));
+    assert(insert.op == nr360::Op::RotateLeftWordImmediateInsert);
+    assert(insert.rt == 3 && insert.ra == 4 && insert.shift == 8);
+    assert(insert.mask_begin == 28 && insert.mask_end == 3);
+
     const auto rotate = nr360::decode_ppc(m_form(3, 4, 8, 0, 23));
     assert(rotate.op == nr360::Op::RotateLeftWordImmediateMask);
     assert(rotate.rt == 3 && rotate.ra == 4 && rotate.shift == 8);
