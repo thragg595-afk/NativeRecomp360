@@ -113,7 +113,7 @@ void Interpreter::step(CpuState& state) const {
     };
     const auto instruction = decode_ppc(read_word(state.pc));
     const std::uint32_t current_pc = state.pc;
-    state.pc += 4;
+    bool pc_written = false;
 
     switch (instruction.op) {
     case Op::CompareImmediate: {
@@ -415,7 +415,9 @@ void Interpreter::step(CpuState& state) const {
     }
     case Op::Branch:
         if (instruction.link) state.lr = current_pc + 4;
-        state.pc = instruction.absolute ? instruction.branch_target : current_pc + instruction.branch_target; break;
+        state.pc = instruction.absolute ? instruction.branch_target : current_pc + instruction.branch_target;
+        pc_written = true;
+        break;
     case Op::BranchConditional:
     case Op::BranchConditionalToLinkRegister:
     case Op::BranchConditionalToCountRegister: {
@@ -438,12 +440,14 @@ void Interpreter::step(CpuState& state) const {
                 state.pc = indirect_target & ~3u;
             else
                 state.pc = instruction.absolute ? instruction.branch_target : current_pc + instruction.branch_target;
+            pc_written = true;
         }
         break;
     }
     case Op::Unsupported:
         throw std::runtime_error("Unsupported PowerPC instruction at guest PC " + std::to_string(current_pc));
     }
+    if (!pc_written) state.pc = current_pc + 4u;
 }
 
 } // namespace nr360
