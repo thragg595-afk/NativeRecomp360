@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest pending build for this branch.
+concurrency:
+  group: native-recomp360-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   macos-build-and-test:
     runs-on: macos-26
