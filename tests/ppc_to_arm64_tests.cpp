@@ -470,7 +470,9 @@ int main() {
         (31u << 26) | (20u << 21) | (21u << 16) | (22u << 11) | (279u << 1), // lhzx
         (31u << 26) | (23u << 21) | (24u << 16) | (25u << 11) | (343u << 1), // lhax
         (31u << 26) | (26u << 21) | (27u << 16) | (28u << 11) | (23u << 1), // lwzx
-        (31u << 26) | (29u << 21) | (30u << 16) | (31u << 11) | (215u << 1) // stbx
+        (31u << 26) | (29u << 21) | (30u << 16) | (31u << 11) | (215u << 1), // stbx
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (407u << 1), // sthx
+        (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (151u << 1) // stwx
     }, 0x4380);
     bool memory_helper_call = false;
     bool memory_fault_branch = false;
@@ -479,7 +481,7 @@ int main() {
         const auto word = word_at(memory_ops, n);
         memory_helper_call |= word == 0xd63f0200u; // blr x16
         memory_fault_branch |= (word & 0xff000010u) == 0x54000000u;
-        memory_pc_store |= word == pc_store;
+        memory_pc_store |= word == (0xb9000000u | ((offsetof(nr360::CpuState, pc) / 4u) << 10) | (20u << 5) | 12u);
     }
     assert(memory_helper_call && memory_fault_branch && memory_pc_store);
 
