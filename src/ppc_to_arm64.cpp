@@ -65,31 +65,45 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         return;
     case Op::Add:
     case Op::SubtractFrom:
-    case Op::MultiplyLowWord:
+    case Op::MultiplyLowWord: {
+        if (i.record)
+            throw std::runtime_error("record-form PowerPC instruction requires CR update");
+        // Arithmetic X-form: RT is the destination; RA and RB are sources.
+        load_gpr(out, i.ra, 9);
+        load_gpr(out, i.rb, 10);
+        switch (i.op) {
+        case Op::Add: out.add_w(11, 9, 10); break;
+        case Op::SubtractFrom: out.sub_w(11, 10, 9); break; // rB - rA
+        case Op::MultiplyLowWord: out.mul_w(11, 9, 10); break;
+        default: break;
+        }
+        store_gpr(out, i.rt, 11);
+        return;
+    }
     case Op::OrRegister:
     case Op::XorRegister:
     case Op::AndRegister: {
         if (i.record)
             throw std::runtime_error("record-form PowerPC instruction requires CR update");
-        // PPC arithmetic X-form writes RT (rD); logical X-form writes RA.
-        // The decoder stores the encoded RT/RS field in i.rt for both forms.
-        const unsigned destination =
-            (i.op == Op::OrRegister || i.op == Op::XorRegister ||
-             i.op == Op::AndRegister) ? i.ra : i.rt;
+        // Logical X-form: RT/RS and RB are sources; RA is the destination.
         load_gpr(out, i.rt, 9);
         load_gpr(out, i.rb, 10);
         switch (i.op) {
-        case Op::Add: out.add_w(11, 9, 10); break;
-        case Op::SubtractFrom: out.sub_w(11, 10, 9); break;
-        case Op::MultiplyLowWord: out.mul_w(11, 9, 10); break;
         case Op::OrRegister: out.orr_w(11, 9, 10); break;
         case Op::XorRegister: out.eor_w(11, 9, 10); break;
         case Op::AndRegister: out.and_w(11, 9, 10); break;
         default: break;
         }
-        store_gpr(out, destination, 11);
+        store_gpr(out, i.ra, 11);
         return;
     }
+    case Op::Negate:
+        if (i.record)
+            throw std::runtime_error("record-form PowerPC instruction requires CR update");
+        load_gpr(out, i.ra, 9);
+        out.sub_w(11, 31, 9); // WZR - source
+        store_gpr(out, i.rt, 11);
+        return;
     case Op::OrImmediate:
     case Op::OrImmediateShifted:
     case Op::XorImmediate:
