@@ -22,6 +22,9 @@ target_compile_options(recomp_core PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(nr360 tools/nr360.cpp)
 target_link_libraries(nr360 PRIVATE recomp_core)
 
+add_executable(nr360-recompile tools/nr360_recompile.cpp)
+target_link_libraries(nr360-recompile PRIVATE recomp_core)
+
 enable_testing()
 
 add_executable(ppc_decoder_tests tests/ppc_decoder_tests.cpp)
