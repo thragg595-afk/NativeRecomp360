@@ -30,37 +30,34 @@ void emit_immediate(std::ostringstream& out, const Instruction& i, const char* m
 }
 
 std::string emit_arm64(const Instruction& i) {
-    // Calling convention: x19 points to 32 consecutive uint32_t guest GPRs.
-    // w9-w11 are scratch registers; x19 is preserved.
     std::ostringstream out;
     switch (i.op) {
     case Op::AddImmediate:
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
-        out << "    mov w10, #" << i.immediate << "\n"
+        out << "    mov w10, " << i.immediate << "\n"
             << "    add w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
         break;
     case Op::AddImmediateShifted:
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
-        out << "    mov w10, #" << i.immediate << "\n"
+        out << "    mov w10, " << i.immediate << "\n"
             << "    lsl w10, w10, #16\n"
             << "    add w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
         break;
-    case Op::OrImmediate:
-        emit_immediate(out, i, "orr", false);
+    case Op::MultiplyImmediate:
+        if (i.ra == 0) out << "    mov w9, wzr\n";
+        else load_gpr(out, i.ra, "w9");
+        out << "    mov w10, " << i.immediate << "\n"
+            << "    mul w11, w9, w10\n";
+        store_gpr(out, i.rt, "w11");
         break;
-    case Op::OrImmediateShifted:
-        emit_immediate(out, i, "orr", true);
-        break;
-    case Op::XorImmediate:
-        emit_immediate(out, i, "eor", false);
-        break;
-    case Op::XorImmediateShifted:
-        emit_immediate(out, i, "eor", true);
-        break;
+    case Op::OrImmediate: emit_immediate(out, i, "orr", false); break;
+    case Op::OrImmediateShifted: emit_immediate(out, i, "orr", true); break;
+    case Op::XorImmediate: emit_immediate(out, i, "eor", false); break;
+    case Op::XorImmediateShifted: emit_immediate(out, i, "eor", true); break;
     case Op::Add:
         load_gpr(out, i.ra, "w9");
         load_gpr(out, i.rb, "w10");
@@ -71,6 +68,17 @@ std::string emit_arm64(const Instruction& i) {
         load_gpr(out, i.rb, "w9");
         load_gpr(out, i.ra, "w10");
         out << "    sub w11, w9, w10\n";
+        store_gpr(out, i.rt, "w11");
+        break;
+    case Op::MultiplyLowWord:
+        load_gpr(out, i.ra, "w9");
+        load_gpr(out, i.rb, "w10");
+        out << "    mul w11, w9, w10\n";
+        store_gpr(out, i.rt, "w11");
+        break;
+    case Op::Negate:
+        load_gpr(out, i.ra, "w9");
+        out << "    neg w11, w9\n";
         store_gpr(out, i.rt, "w11");
         break;
     case Op::OrRegister:
@@ -89,6 +97,13 @@ std::string emit_arm64(const Instruction& i) {
         load_gpr(out, i.rt, "w9");
         load_gpr(out, i.rb, "w10");
         out << "    and w11, w9, w10\n";
+        store_gpr(out, i.ra, "w11");
+        break;
+    case Op::NorRegister:
+        load_gpr(out, i.rt, "w9");
+        load_gpr(out, i.rb, "w10");
+        out << "    orr w11, w9, w10\n"
+            << "    mvn w11, w11\n";
         store_gpr(out, i.ra, "w11");
         break;
     case Op::LoadWordZero:
