@@ -455,8 +455,6 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::SubtractFrom:
     case Op::MultiplyLowWord: {
-        if (i.record)
-            throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.ra, 9);
         load_gpr(out, i.rb, 10);
         if (i.op == Op::SubtractFrom) {
@@ -484,6 +482,10 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         } else {
             out.mul_w(11, 9, 10);
             store_gpr(out, i.rt, 11);
+        }
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
         }
         return;
     }
