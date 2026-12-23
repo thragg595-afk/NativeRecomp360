@@ -475,4 +475,33 @@ int main() {
     assert((register_carry_state.xer & (1u << 29)) == 0u);
     assert((register_carry_state.xer & (1u << 31)) != 0u);
     assert((register_carry_state.cr >> 28) == 3u); // EQ | SO from addc.
+
+    // addo sets OV and sticky SO on signed overflow; a later non-overflowing
+    // addo clears OV but leaves SO set.
+    std::vector<std::uint8_t> overflow_memory(8);
+    const std::uint32_t overflow_program[] = {
+        x_form(3, 4, 5, 266 | 512) | 1u,
+        x_form(6, 7, 8, 266 | 512) | 1u
+    };
+    for (unsigned i = 0; i < 2; ++i) {
+        const auto w = overflow_program[i];
+        overflow_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        overflow_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        overflow_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        overflow_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState overflow_state{};
+    overflow_state.gpr[4] = 0x7fffffffu; overflow_state.gpr[5] = 1u;
+    overflow_state.gpr[7] = 1u; overflow_state.gpr[8] = 1u;
+    nr360::Interpreter overflow_interpreter(overflow_memory);
+    overflow_interpreter.step(overflow_state);
+    assert(overflow_state.gpr[3] == 0x80000000u);
+    assert((overflow_state.xer & (1u << 30)) != 0u);
+    assert((overflow_state.xer & (1u << 31)) != 0u);
+    assert((overflow_state.cr >> 28) == 9u); // LT | SO
+    overflow_interpreter.step(overflow_state);
+    assert(overflow_state.gpr[6] == 2u);
+    assert((overflow_state.xer & (1u << 30)) == 0u);
+    assert((overflow_state.xer & (1u << 31)) != 0u);
+    assert((overflow_state.cr >> 28) == 5u); // GT | sticky SO
 }
