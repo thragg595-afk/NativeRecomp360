@@ -7,7 +7,8 @@
 namespace nr360 {
 
 // Emits readable AArch64 assembly for the currently supported integer subset.
-// This is an assembly backend prototype, not a binary code generator.
+// ABI: x19 points to 32 contiguous 32-bit GPRs; x20 points to the CR word;
+// x21 points to the XER word. This is not a binary code generator.
 std::string emit_arm64(const Instruction& instruction);
 
 } // namespace nr360
