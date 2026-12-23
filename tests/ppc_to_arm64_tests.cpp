@@ -162,15 +162,14 @@ int main() {
     assert(word_at(extra_logic, 7) == 0x0a0a012bu); // and w11,w9,w10
     assert(word_at(extra_logic, 8) == 0x2a2b03ebu); // mvn w11,w11
 
-    bool logic_record_unsupported = false;
-    try {
-        (void)compiler.compile_block({
-            (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (284u << 1) | 1u
-        }, 0x3fc0);
-    } catch (const std::runtime_error&) {
-        logic_record_unsupported = true;
-    }
-    assert(logic_record_unsupported);
+    const auto logic_record = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (284u << 1) | 1u // eqv. r4,r3,r5
+    }, 0x3fc0);
+    bool logic_record_cr_store = false;
+    for (std::size_t n = 0; n < logic_record.size() / 4u; ++n)
+        logic_record_cr_store |= word_at(logic_record, n) ==
+            (0xb9000000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 12u);
+    assert(logic_record_cr_store);
 
     const auto complement_logic = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (60u << 1), // andc r4,r3,r5
@@ -181,6 +180,22 @@ int main() {
     assert(word_at(complement_logic, 3) == 0x0a0a012bu); // and w11,w9,w10
     assert(word_at(complement_logic, 7) == 0x2a2a03eau); // mvn w10,w10
     assert(word_at(complement_logic, 8) == 0x2a0a012bu); // orr w11,w9,w10
+
+    // Rc forms update CR0 from the logical result and preserve XER[SO].
+    const auto logical_record_families = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (444u << 1) | 1u, // or.
+        (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (316u << 1) | 1u, // xor.
+        (31u << 26) | (9u << 21) | (10u << 16) | (11u << 11) | (28u << 1) | 1u, // and.
+        (31u << 26) | (12u << 21) | (13u << 16) | (14u << 11) | (476u << 1) | 1u, // nand.
+        (31u << 26) | (15u << 21) | (16u << 16) | (17u << 11) | (60u << 1) | 1u, // andc.
+        (31u << 26) | (18u << 21) | (19u << 16) | (20u << 11) | (412u << 1) | 1u, // orc.
+        (31u << 26) | (21u << 21) | (22u << 16) | (23u << 11) | (124u << 1) | 1u  // nor.
+    }, 0x3f84);
+    bool saw_record_cr_store = false;
+    for (std::size_t n = 0; n < logical_record_families.size() / 4u; ++n)
+        saw_record_cr_store |= word_at(logical_record_families, n) ==
+            (0xb9000000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 12u);
+    assert(saw_record_cr_store);
 
     const auto shifts = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (24u << 1), // slw r4,r3,r5
