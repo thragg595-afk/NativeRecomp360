@@ -8,6 +8,7 @@ Experimental C++20 research prototype for inspecting Xbox 360 disc/container str
 - A limited 32-bit PowerPC decoder and interpreter, including selected integer arithmetic/logical instructions (including `subfic`, `addic`/`addic.`, and `addze` carry handling), byte/halfword/word memory operations, immediate compares, and unconditional/conditional branches.
 - A bounded guest-memory abstraction with big-endian reads/writes and a configured maximum guest-memory capacity of 512 MiB. This is a software address-space limit, not a promise that a host device can allocate that amount.
 - An experimental AArch64 assembly-text emitter for selected instructions, including selected memory operations, compare operations, and branch-block labels/relocations.
+- An experimental dynamic AArch64 block cache that compiles supported PowerPC blocks on demand, allocates/seals native code memory, and invokes translated blocks using an AAPCS64 wrapper. It is gated to AArch64 hosts and depends on platform JIT permissions.
 - An integrated PowerPC decoder → AArch64 machine-code translator for a limited integer subset (`addi`, `addis`, `mulli`, selected register arithmetic/logical operations, `ori`/`oris`, `xori`/`xoris`, and internal non-linking unconditional branches). Internal branches are relocated after translation; unsupported instructions and external branch targets fail explicitly.
 - A POSIX executable-memory allocation/sealing abstraction. This is infrastructure only; it is not a PowerPC JIT compiler.
 - Bounded XEX2 fixed-header and optional-header-table inspection.
@@ -39,7 +40,7 @@ The assembly-text emitter remains available for a broader experimental subset. T
 
 ### Memory and JIT
 
-GuestMemory is a bounded software memory model; its configured capacity is not equivalent to physical RAM available on an iPhone. The executable-memory component only manages writable/executable memory permissions. It does not translate PowerPC instructions into native code or provide a complete JIT.
+GuestMemory is a bounded software memory model; its configured capacity is not equivalent to physical RAM available on an iPhone. The dynamic recompiler now caches translated blocks and calls them on AArch64 hosts. Its current translator subset is still narrow; the cache has no guest-memory mapping, conditional branch lowering, CR/XER handling, block exits, invalidation from guest writes, or Xbox runtime integration. The executable-memory component uses platform memory APIs; iOS may deny executable generated memory unless the app has an appropriate JIT entitlement/runtime environment. This repository still has no signed iOS app or IPA.
 
 ### XEX and disc loading
 
@@ -53,7 +54,7 @@ There is no Xbox kernel/API compatibility implementation, GPU/audio/input runtim
 
 ### iOS and IPA
 
-There is no iOS application target, IPA packaging, code signing, or on-device runtime. GitHub Actions currently builds and tests the portable C++ prototype on Ubuntu. Creating an installable iOS app will require an iOS application layer, an Apple build/signing environment, and a substantially more complete runtime.
+There is no iOS application target, IPA packaging, code signing, or tested on-device runtime. The C++ runtime can be integrated into an AArch64 iOS app only where the app's signing and iOS policy permit JIT memory execution. GitHub Actions currently builds and tests the portable C++ prototype on Ubuntu. Creating an installable iOS app will require an iOS application layer, an Apple build/signing environment, and a substantially more complete runtime.
 
 Only use game files and development materials you are legally entitled to use. This project does not attempt to bypass disc security or commercial protections.
 
