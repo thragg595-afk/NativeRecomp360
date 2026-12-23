@@ -38,6 +38,16 @@ std::uint32_t branch_destination(const Instruction& instruction,
     return guest_pc + instruction.branch_target;
 }
 
+std::uint32_t ppc_mask(unsigned begin, unsigned end) {
+    std::uint32_t mask = 0;
+    for (unsigned bit = 0; bit < 32; ++bit) {
+        const bool included = begin <= end ? (bit >= begin && bit <= end)
+                                           : (bit >= begin || bit <= end);
+        if (included) mask |= (1u << (31u - bit));
+    }
+    return mask;
+}
+
 void emit_instruction(Arm64Encoder& out, const Instruction& i,
                       std::uint32_t guest_pc,
                       std::vector<std::pair<std::size_t, std::uint32_t>>& branches) {
@@ -52,6 +62,24 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         emit_u32(out, 10, immediate);
         out.add_w(11, 9, 10);
         store_gpr(out, i.rt, 11);
+        return;
+    }
+    case Op::RotateLeftWordImmediateMask:
+    case Op::RotateLeftWordImmediateInsert: {
+        load_gpr(out, i.rt, 9);
+        // PPC rotate-left is ARM64 ROR by (32 - SH) modulo 32.
+        const unsigned ror_amount = (32u - i.shift) & 31u;
+        out.extr_w(10, 9, 9, ror_amount);
+        const std::uint32_t mask = ppc_mask(i.mask_begin, i.mask_end);
+        emit_u32(out, 12, mask);
+        out.and_w(11, 10, 12);
+        if (i.op == Op::RotateLeftWordImmediateInsert) {
+            load_gpr(out, i.ra, 9);
+            emit_u32(out, 12, ~mask);
+            out.and_w(9, 9, 12);
+            out.orr_w(11, 9, 11);
+        }
+        store_gpr(out, i.ra, 11);
         return;
     }
     case Op::MultiplyImmediate:
