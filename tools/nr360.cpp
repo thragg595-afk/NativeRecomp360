@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -40,6 +41,74 @@ int inspect_xex(const std::string& path) {
 }
 }
 
+void validate_output_relative_path(const std::filesystem::path& relative) {
+    if (relative.empty() || relative.is_absolute() || relative.has_root_name() ||
+        relative.has_root_directory())
+        throw std::runtime_error("unsafe XDVDFS output path");
+
+    for (const auto& component : relative) {
+        const auto part = component.string();
+        if (part.empty() || part == "." || part == ".." ||
+            part.find('\\\\') != std::string::npos ||
+            part.find(':') != std::string::npos ||
+            part.find('\\0') != std::string::npos)
+            throw std::runtime_error("unsafe XDVDFS path component");
+    }
+}
+
+int extract_xdvdfs(const std::string& image_path, const std::string& output_path) {
+    const auto bytes = read_file(image_path);
+    const auto volume = nr360::parse_xdvdfs_volume(bytes);
+    const auto entries = nr360::list_xdvdfs_entries_recursive(bytes, volume);
+    const std::filesystem::path root(output_path);
+
+    if (std::filesystem::exists(root))
+        throw std::runtime_error("output directory already exists; choose a new empty path");
+    if (!std::filesystem::create_directories(root))
+        throw std::runtime_error("cannot create output directory: " + output_path);
+
+    std::size_t directory_count = 0;
+    std::size_t file_count = 0;
+
+    for (const auto& entry : entries) {
+        const std::filesystem::path relative(entry.path);
+        validate_output_relative_path(relative);
+        const auto destination = root / relative;
+
+        if (entry.is_directory) {
+            if (std::filesystem::exists(destination) &&
+                !std::filesystem::is_directory(destination))
+                throw std::runtime_error("XDVDFS directory conflicts with an existing file");
+            std::filesystem::create_directories(destination);
+            ++directory_count;
+        }
+    }
+
+    for (const auto& entry : entries) {
+        if (entry.is_directory) continue;
+        const std::filesystem::path relative(entry.path);
+        validate_output_relative_path(relative);
+        const auto destination = root / relative;
+        std::filesystem::create_directories(destination.parent_path());
+        if (std::filesystem::exists(destination))
+            throw std::runtime_error("duplicate or conflicting XDVDFS output path");
+
+        const auto payload = nr360::read_xdvdfs_file(bytes, volume, entry);
+        std::ofstream output(destination, std::ios::binary | std::ios::trunc);
+        if (!output) throw std::runtime_error("cannot create extracted file: " + destination.string());
+        if (!payload.empty())
+            output.write(reinterpret_cast<const char*>(payload.data()),
+                         static_cast<std::streamsize>(payload.size()));
+        if (!output) throw std::runtime_error("failed writing extracted file: " + destination.string());
+        ++file_count;
+    }
+
+    std::cout << "Extracted " << file_count << " files and " << directory_count
+              << " directories to " << root.string() << "\\n"
+              << "Note: raw stored file bytes only; no decryption, decompression, or security bypass.\\n";
+    return 0;
+}
+
 int inspect_xdvdfs(const std::string& path) {
     const auto bytes = read_file(path);
     const auto volume = nr360::parse_xdvdfs_volume(bytes);
@@ -72,6 +141,8 @@ int main(int argc, char** argv) {
             return inspect_xex(argv[2]);
         if (argc == 3 && std::string(argv[1]) == "inspect-xdvdfs")
             return inspect_xdvdfs(argv[2]);
+        if (argc == 4 && std::string(argv[1]) == "extract-xdvdfs")
+            return extract_xdvdfs(argv[2], argv[3]);
 
         if (argc < 2) {
             std::cerr << "Usage:\n"
