@@ -11,7 +11,8 @@ std::uint8_t load_be8(const std::vector<std::uint8_t>& mem, std::uint32_t addres
     return mem[address];
 }
 std::uint16_t load_be16(const std::vector<std::uint8_t>& mem, std::uint32_t address) {
-    if (address > mem.size() || mem.size() - address < 2) throw std::out_of_range("PowerPC halfword load outside guest memory");
+    if ((address & 1u) != 0 || address > mem.size() || mem.size() - address < 2)
+        throw std::out_of_range("PowerPC halfword load is unaligned or outside guest memory");
     return static_cast<std::uint16_t>((std::uint16_t(mem[address]) << 8) | mem[address + 1]);
 }
 void store_be8(std::vector<std::uint8_t>& mem, std::uint32_t address, std::uint8_t value) {
@@ -19,7 +20,8 @@ void store_be8(std::vector<std::uint8_t>& mem, std::uint32_t address, std::uint8
     mem[address] = value;
 }
 void store_be16(std::vector<std::uint8_t>& mem, std::uint32_t address, std::uint16_t value) {
-    if (address > mem.size() || mem.size() - address < 2) throw std::out_of_range("PowerPC halfword store outside guest memory");
+    if ((address & 1u) != 0 || address > mem.size() || mem.size() - address < 2)
+        throw std::out_of_range("PowerPC halfword store is unaligned or outside guest memory");
     mem[address] = static_cast<std::uint8_t>(value >> 8);
     mem[address + 1] = static_cast<std::uint8_t>(value);
 }
@@ -70,6 +72,7 @@ void update_xer_overflow(CpuState& state, bool overflow) {
 
 void Interpreter::step(CpuState& state) const {
     const auto read_word = [&](std::uint32_t address) {
+        if ((address & 3u) != 0) throw std::out_of_range("PowerPC word load address is unaligned");
         if (guest_memory_) return guest_memory_->read32(address);
         if (vector_memory_) return load_be32(*vector_memory_, address);
         throw std::logic_error("interpreter has no memory backend");
@@ -80,6 +83,7 @@ void Interpreter::step(CpuState& state) const {
         throw std::logic_error("interpreter has no memory backend");
     };
     const auto read_halfword = [&](std::uint32_t address) {
+        if ((address & 1u) != 0) throw std::out_of_range("PowerPC halfword load address is unaligned");
         if (guest_memory_) return guest_memory_->read16(address);
         if (vector_memory_) return load_be16(*vector_memory_, address);
         throw std::logic_error("interpreter has no memory backend");
@@ -90,11 +94,13 @@ void Interpreter::step(CpuState& state) const {
         throw std::logic_error("interpreter has no memory backend");
     };
     const auto write_halfword = [&](std::uint32_t address, std::uint16_t value) {
+        if ((address & 1u) != 0) throw std::out_of_range("PowerPC halfword store address is unaligned");
         if (guest_memory_) { guest_memory_->write16(address, value); return; }
         if (vector_memory_) { store_be16(*vector_memory_, address, value); return; }
         throw std::logic_error("interpreter has no memory backend");
     };
     const auto write_word = [&](std::uint32_t address, std::uint32_t value) {
+        if ((address & 3u) != 0) throw std::out_of_range("PowerPC word store address is unaligned");
         if (guest_memory_) {
             guest_memory_->write32(address, value);
             return;
