@@ -122,6 +122,22 @@ void Interpreter::step(CpuState& state) const {
         set_cr_field(state, instruction.crfd, result);
         break;
     }
+    case Op::CompareRegister: {
+        const auto lhs = static_cast<std::int32_t>(state.gpr[instruction.ra]);
+        const auto rhs = static_cast<std::int32_t>(state.gpr[instruction.rb]);
+        const std::uint32_t result = (lhs < rhs ? 8u : (lhs > rhs ? 4u : 2u)) |
+            ((state.xer >> 31) & 1u);
+        set_cr_field(state, instruction.crfd, result);
+        break;
+    }
+    case Op::CompareLogicalRegister: {
+        const auto lhs = state.gpr[instruction.ra];
+        const auto rhs = state.gpr[instruction.rb];
+        const std::uint32_t result = (lhs < rhs ? 8u : (lhs > rhs ? 4u : 2u)) |
+            ((state.xer >> 31) & 1u);
+        set_cr_field(state, instruction.crfd, result);
+        break;
+    }
     case Op::AddImmediate:
         state.gpr[instruction.rt] = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate); break;
     case Op::SubtractFromImmediateCarry: {
@@ -162,8 +178,7 @@ void Interpreter::step(CpuState& state) const {
             ? unsigned_immediate(instruction) : (unsigned_immediate(instruction) << 16);
         const auto result = state.gpr[instruction.rt] & mask;
         state.gpr[instruction.ra] = result;
-        const auto signed_result = static_cast<std::int32_t>(result);
-        const std::uint32_t cr0 = (signed_result < 0 ? 8u : (signed_result > 0 ? 4u : 2u)) |
+        const std::uint32_t cr0 = (result == 0 ? 2u : 4u) |
             ((state.xer >> 31) & 1u);
         set_cr_field(state, 0, cr0);
         break;
@@ -211,6 +226,14 @@ void Interpreter::step(CpuState& state) const {
         write_halfword(base_register(state, instruction.ra) + state.gpr[instruction.rb], static_cast<std::uint16_t>(state.gpr[instruction.rt])); break;
     case Op::StoreWordIndexed:
         write_word(base_register(state, instruction.ra) + state.gpr[instruction.rb], state.gpr[instruction.rt]); break;
+    case Op::MoveFromConditionRegister: state.gpr[instruction.rt] = state.cr; break;
+    case Op::MoveToConditionRegister:
+        for (unsigned field = 0; field < 8; ++field) {
+            if ((instruction.cr_mask & (1u << (7u - field))) == 0) continue;
+            const unsigned shift = 28u - field * 4u;
+            set_cr_field(state, field, (state.gpr[instruction.rt] >> shift) & 0x0fu);
+        }
+        break;
     case Op::MoveFromLinkRegister: state.gpr[instruction.rt] = state.lr; break;
     case Op::MoveToLinkRegister: state.lr = state.gpr[instruction.rt]; break;
     case Op::MoveFromCountRegister: state.gpr[instruction.rt] = state.ctr; break;
