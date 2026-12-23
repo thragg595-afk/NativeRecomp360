@@ -67,6 +67,26 @@ void Arm64Encoder::and_w(unsigned rd, unsigned rn, unsigned rm) {
     emit(0x0a000000u | (rm << 16) | (rn << 5) | rd);
 }
 
+void Arm64Encoder::mvn_w(unsigned rd, unsigned rm) {
+    check_register(rd); check_register(rm);
+    emit(0x2a2003e0u | (rm << 16) | rd);
+}
+
+void Arm64Encoder::sxth_w(unsigned rd, unsigned rn) {
+    check_register(rd); check_register(rn);
+    emit(0x13003c00u | (rn << 5) | rd);
+}
+
+void Arm64Encoder::sxtb_w(unsigned rd, unsigned rn) {
+    check_register(rd); check_register(rn);
+    emit(0x13001c00u | (rn << 5) | rd);
+}
+
+void Arm64Encoder::clz_w(unsigned rd, unsigned rn) {
+    check_register(rd); check_register(rn);
+    emit(0x5ac01000u | (rn << 5) | rd);
+}
+
 void Arm64Encoder::movz_w(unsigned rd, std::uint16_t immediate, unsigned shift) {
     check_register(rd);
     if (shift != 0 && shift != 16)
