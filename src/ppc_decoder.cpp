@@ -193,7 +193,7 @@ std::string describe(const Instruction& i) {
     case Op::Negate: s << "neg r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
     case Op::ExtendSignHalfword: s << "extsh r" << unsigned(i.ra) << ", r" << unsigned(i.rt); break;
     case Op::ExtendSignByte: s << "extsb r" << unsigned(i.ra) << ", r" << unsigned(i.rt); break;
-    case Op::CountLeadingZerosWord: s << "cntlzw r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
+    case Op::CountLeadingZerosWord: s << "cntlzw r" << unsigned(i.ra) << ", r" << unsigned(i.rt); break;
     case Op::OrRegister: s << "or r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::XorRegister: s << "xor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::AndRegister: s << "and r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
