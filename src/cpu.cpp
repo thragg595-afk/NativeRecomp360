@@ -62,6 +62,10 @@ void set_cr_field(CpuState& state, unsigned field, std::uint32_t nibble) {
     const unsigned shift = 28u - field * 4u;
     state.cr = (state.cr & ~(0xfu << shift)) | ((nibble & 0xfu) << shift);
 }
+void update_xer_overflow(CpuState& state, bool overflow) {
+    state.xer = (state.xer & ~(1u << 30)) | (overflow ? (1u << 30) : 0u);
+    if (overflow) state.xer |= 1u << 31; // SO remains set until explicitly cleared.
+}
 } // namespace
 
 void Interpreter::step(CpuState& state) const {
@@ -243,6 +247,10 @@ void Interpreter::step(CpuState& state) const {
         const std::uint64_t sum = std::uint64_t(state.gpr[instruction.ra]) + carry_in;
         state.gpr[instruction.rt] = static_cast<std::uint32_t>(sum);
         state.xer = (state.xer & ~(1u << 29)) | ((sum >> 32) ? (1u << 29) : 0u);
+        if (instruction.overflow) {
+            const auto signed_sum = std::int64_t(static_cast<std::int32_t>(state.gpr[instruction.ra])) + carry_in;
+            update_xer_overflow(state, signed_sum > INT32_MAX || signed_sum < INT32_MIN);
+        }
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
         break;
     }
@@ -251,6 +259,10 @@ void Interpreter::step(CpuState& state) const {
         const std::uint64_t sum = std::uint64_t(state.gpr[instruction.ra]) + 0xffffffffull + carry_in;
         state.gpr[instruction.rt] = static_cast<std::uint32_t>(sum);
         state.xer = (state.xer & ~(1u << 29)) | ((sum >> 32) ? (1u << 29) : 0u);
+        if (instruction.overflow) {
+            const auto signed_sum = std::int64_t(static_cast<std::int32_t>(state.gpr[instruction.ra])) - 1 + carry_in;
+            update_xer_overflow(state, signed_sum > INT32_MAX || signed_sum < INT32_MIN);
+        }
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
         break;
     }
@@ -260,10 +272,17 @@ void Interpreter::step(CpuState& state) const {
             ? ((state.xer >> 29) & 1u) : 0u;
         const std::uint64_t sum = std::uint64_t(state.gpr[instruction.ra]) +
                                   state.gpr[instruction.rb] + carry_in;
-        state.gpr[instruction.rt] = static_cast<std::uint32_t>(sum);
+        const auto result = static_cast<std::uint32_t>(sum);
+        state.gpr[instruction.rt] = result;
         state.xer = (state.xer & ~(1u << 29)) |
                     ((sum >> 32) ? (1u << 29) : 0u);
-        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        if (instruction.overflow) {
+            const auto lhs = static_cast<std::int32_t>(state.gpr[instruction.ra]);
+            const auto rhs = static_cast<std::int32_t>(state.gpr[instruction.rb]);
+            const auto signed_sum = std::int64_t(lhs) + rhs + static_cast<std::int64_t>(carry_in);
+            update_xer_overflow(state, signed_sum > INT32_MAX || signed_sum < INT32_MIN);
+        }
+        if (instruction.record) set_cr0_from_result(state, result);
         break;
     }
     case Op::SubtractFromCarry:
@@ -276,6 +295,13 @@ void Interpreter::step(CpuState& state) const {
         const bool carry_out = carry_in != 0 ? lhs >= rhs : lhs > rhs;
         state.xer = (state.xer & ~(1u << 29)) |
                     (carry_out ? (1u << 29) : 0u);
+        if (instruction.overflow) {
+            const auto signed_lhs = static_cast<std::int32_t>(lhs);
+            const auto signed_rhs = static_cast<std::int32_t>(rhs);
+            const auto signed_result = std::int64_t(signed_lhs) - signed_rhs - 1 +
+                                       static_cast<std::int64_t>(carry_in);
+            update_xer_overflow(state, signed_result > INT32_MAX || signed_result < INT32_MIN);
+        }
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
         break;
     }
@@ -293,18 +319,36 @@ void Interpreter::step(CpuState& state) const {
         if (instruction.record) set_cr0_from_result(state, result);
         break;
     }
-    case Op::SubtractFrom:
-        state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra];
+    case Op::SubtractFrom: {
+        const auto lhs = state.gpr[instruction.rb];
+        const auto rhs = state.gpr[instruction.ra];
+        const auto result = lhs - rhs;
+        state.gpr[instruction.rt] = result;
+        if (instruction.overflow) {
+            const auto signed_result = std::int64_t(static_cast<std::int32_t>(lhs)) -
+                                       static_cast<std::int32_t>(rhs);
+            update_xer_overflow(state, signed_result > INT32_MAX || signed_result < INT32_MIN);
+        }
+        if (instruction.record) set_cr0_from_result(state, result);
+        break;
+    }
+    case Op::MultiplyLowWord: {
+        const auto lhs = static_cast<std::int32_t>(state.gpr[instruction.ra]);
+        const auto rhs = static_cast<std::int32_t>(state.gpr[instruction.rb]);
+        const auto product = std::int64_t(lhs) * rhs;
+        state.gpr[instruction.rt] = static_cast<std::uint32_t>(product);
+        if (instruction.overflow)
+            update_xer_overflow(state, product > INT32_MAX || product < INT32_MIN);
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
         break;
-    case Op::MultiplyLowWord:
-        state.gpr[instruction.rt] = state.gpr[instruction.ra] * state.gpr[instruction.rb];
-        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
-        break;
-    case Op::Negate:
+    }
+    case Op::Negate: {
+        const auto source = static_cast<std::int32_t>(state.gpr[instruction.ra]);
         state.gpr[instruction.rt] = 0u - state.gpr[instruction.ra];
+        if (instruction.overflow) update_xer_overflow(state, source == INT32_MIN);
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
         break;
+    }
     case Op::ExtendSignHalfword:
         state.gpr[instruction.ra] = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(state.gpr[instruction.rt] & 0xffffu)));
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
