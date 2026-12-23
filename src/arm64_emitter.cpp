@@ -26,7 +26,7 @@ void store_gpr(std::ostringstream& out, unsigned reg, const char* source) {
 void emit_immediate(std::ostringstream& out, const Instruction& i, const char* mnemonic,
                     bool shifted) {
     load_gpr(out, i.rt, "w9");
-    out << "    mov w10, #" << static_cast<std::uint16_t>(i.immediate) << "\n";
+    out << "    ldr w10, =" << static_cast<std::uint16_t>(i.immediate) << "\n";
     if (shifted) out << "    lsl w10, w10, #16\n";
     out << "    " << mnemonic << " w11, w9, w10\n";
     store_gpr(out, i.ra, "w11");
@@ -39,14 +39,14 @@ std::string emit_arm64(const Instruction& i) {
     case Op::AddImmediate:
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
-        out << "    mov w10, #" << i.immediate << "\n"
+        out << "    ldr w10, =" << i.immediate << "\n"
             << "    add w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
         break;
     case Op::AddImmediateShifted:
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
-        out << "    mov w10, #" << i.immediate << "\n"
+        out << "    ldr w10, =" << i.immediate << "\n"
             << "    lsl w10, w10, #16\n"
             << "    add w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
@@ -77,7 +77,7 @@ std::string emit_arm64(const Instruction& i) {
         load_gpr(out, i.rt, "w9");
         if (i.shift == 0) out << "    mov w10, w9\n";
         else out << "    ror w10, w9, #" << (32u - i.shift) << "\n";
-        out << "    mov w12, #" << [&]() {
+        out << "    ldr w12, =" << [&]() {
             std::uint32_t mask = 0;
             for (unsigned bit = 0; bit < 32; ++bit) {
                 const bool included = i.mask_begin <= i.mask_end
@@ -92,7 +92,7 @@ std::string emit_arm64(const Instruction& i) {
         break;
     case Op::MultiplyImmediate:
         load_gpr(out, i.ra, "w9");
-        out << "    mov w10, #" << i.immediate << "\n"
+        out << "    ldr w10, =" << i.immediate << "\n"
             << "    mul w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
         break;
@@ -170,7 +170,7 @@ std::string emit_arm64(const Instruction& i) {
         const auto immediate = logical
             ? static_cast<unsigned>(static_cast<std::uint16_t>(i.immediate))
             : static_cast<int>(i.immediate);
-        out << "    mov w10, #" << immediate << "\n"
+        out << "    ldr w10, =" << immediate << "\n"
             << "    cmp w9, w10\n"
             << "    cset w11, " << (logical ? "lo" : "lt") << "\n"
             << "    cset w14, " << (logical ? "hi" : "gt") << "\n"
@@ -192,7 +192,7 @@ std::string emit_arm64(const Instruction& i) {
     case Op::StoreWord: {
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
-        out << "    mov w10, #" << i.immediate << "\n"
+        out << "    ldr w10, =" << i.immediate << "\n"
             << "    add w12, w9, w10\n";
         if (i.op == Op::LoadWordZero) {
             out << "    ldr w11, [x22, w12, uxtw]\n";
