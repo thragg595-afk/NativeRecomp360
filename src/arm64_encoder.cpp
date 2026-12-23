@@ -87,6 +87,12 @@ void Arm64Encoder::clz_w(unsigned rd, unsigned rn) {
     emit(0x5ac01000u | (rn << 5) | rd);
 }
 
+void Arm64Encoder::extr_w(unsigned rd, unsigned rn, unsigned rm, unsigned lsb) {
+    check_register(rd); check_register(rn); check_register(rm);
+    if (lsb > 31) throw std::invalid_argument("EXTR W shift must be in range 0..31");
+    emit(0x13800000u | (rm << 16) | (lsb << 10) | (rn << 5) | rd);
+}
+
 void Arm64Encoder::movz_w(unsigned rd, std::uint16_t immediate, unsigned shift) {
     check_register(rd);
     if (shift != 0 && shift != 16)
