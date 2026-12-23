@@ -13,6 +13,14 @@ Instruction decode_ppc(std::uint32_t word) {
     out.rb = static_cast<std::uint8_t>((word >> 11) & 0x1f);
 
     switch (opcode) {
+    case 10: // cmpli (32-bit L field must be zero for this interpreter)
+    case 11: // cmpi
+        if ((word & (1u << 21)) != 0) break;
+        out.op = opcode == 10 ? Op::CompareLogicalImmediate : Op::CompareImmediate;
+        out.crfd = static_cast<std::uint8_t>((word >> 23) & 7);
+        out.ra = static_cast<std::uint8_t>((word >> 16) & 0x1f);
+        out.immediate = static_cast<std::int16_t>(word & 0xffff);
+        break;
     case 20: // rlwimi
         out.op = Op::RotateLeftWordImmediateInsert;
         out.shift = static_cast<std::uint8_t>((word >> 11) & 0x1f);
@@ -29,14 +37,7 @@ Instruction decode_ppc(std::uint32_t word) {
         out.op = Op::MultiplyImmediate;
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
         break;
-    case 14: // addi
-    case 15: // addis
-    case 24: // ori
-    case 25: // oris
-    case 26: // xori
-    case 27: // xoris
-    case 32: // lwz
-    case 36: // stw
+    case 14: case 15: case 24: case 25: case 26: case 27: case 32: case 36:
         switch (opcode) {
         case 14: out.op = Op::AddImmediate; break;
         case 15: out.op = Op::AddImmediateShifted; break;
@@ -63,15 +64,15 @@ Instruction decode_ppc(std::uint32_t word) {
         const auto xo = static_cast<std::uint16_t>((word >> 1) & 0x3ff);
         switch (xo) {
         case 266: out.op = Op::Add; break;
-        case 40:  out.op = Op::SubtractFrom; break;
+        case 40: out.op = Op::SubtractFrom; break;
         case 235: out.op = Op::MultiplyLowWord; break;
         case 104: out.op = Op::Negate; break;
         case 922: out.op = Op::ExtendSignHalfword; break;
         case 954: out.op = Op::ExtendSignByte; break;
-        case 26:  out.op = Op::CountLeadingZerosWord; break;
+        case 26: out.op = Op::CountLeadingZerosWord; break;
         case 444: out.op = Op::OrRegister; break;
         case 316: out.op = Op::XorRegister; break;
-        case 28:  out.op = Op::AndRegister; break;
+        case 28: out.op = Op::AndRegister; break;
         case 124: out.op = Op::NorRegister; break;
         default: out.op = Op::Unsupported; break;
         }
@@ -87,58 +88,36 @@ Instruction decode_ppc(std::uint32_t word) {
 std::string describe(const Instruction& i) {
     std::ostringstream s;
     switch (i.op) {
-    case Op::AddImmediate:
-        s << "addi r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
-    case Op::AddImmediateShifted:
-        s << "addis r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
+    case Op::CompareImmediate:
+        s << "cmpwi cr" << unsigned(i.crfd) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
+    case Op::CompareLogicalImmediate:
+        s << "cmplwi cr" << unsigned(i.crfd) << ", r" << unsigned(i.ra) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::AddImmediate: s << "addi r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
+    case Op::AddImmediateShifted: s << "addis r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::RotateLeftWordImmediateInsert:
-        s << "rlwimi r" << unsigned(i.ra) << ", r" << unsigned(i.rt)
-          << ", " << unsigned(i.shift) << ", " << unsigned(i.mask_begin)
-          << ", " << unsigned(i.mask_end); break;
+        s << "rlwimi r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << unsigned(i.shift) << ", " << unsigned(i.mask_begin) << ", " << unsigned(i.mask_end); break;
     case Op::RotateLeftWordImmediateMask:
-        s << "rlwinm r" << unsigned(i.ra) << ", r" << unsigned(i.rt)
-          << ", " << unsigned(i.shift) << ", " << unsigned(i.mask_begin)
-          << ", " << unsigned(i.mask_end); break;
-    case Op::MultiplyImmediate:
-        s << "mulli r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
-    case Op::OrImmediate:
-        s << "ori r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
-    case Op::OrImmediateShifted:
-        s << "oris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
-    case Op::XorImmediate:
-        s << "xori r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
-    case Op::XorImmediateShifted:
-        s << "xoris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
-    case Op::LoadWordZero:
-        s << "lwz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
-    case Op::StoreWord:
-        s << "stw r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
-    case Op::Add:
-        s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
-    case Op::SubtractFrom:
-        s << "subf r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
-    case Op::MultiplyLowWord:
-        s << "mullw r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
-    case Op::Negate:
-        s << "neg r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
-    case Op::ExtendSignHalfword:
-        s << "extsh r" << unsigned(i.ra) << ", r" << unsigned(i.rt); break;
-    case Op::ExtendSignByte:
-        s << "extsb r" << unsigned(i.ra) << ", r" << unsigned(i.rt); break;
-    case Op::CountLeadingZerosWord:
-        s << "cntlzw r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
-    case Op::OrRegister:
-        s << "or r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
-    case Op::XorRegister:
-        s << "xor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
-    case Op::AndRegister:
-        s << "and r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
-    case Op::NorRegister:
-        s << "nor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
-    case Op::Branch:
-        s << "b " << i.branch_target << (i.absolute ? " (absolute)" : "") << (i.link ? " (link)" : ""); break;
-    case Op::Unsupported:
-        s << "unsupported 0x" << std::hex << i.raw; break;
+        s << "rlwinm r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << unsigned(i.shift) << ", " << unsigned(i.mask_begin) << ", " << unsigned(i.mask_end); break;
+    case Op::MultiplyImmediate: s << "mulli r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
+    case Op::OrImmediate: s << "ori r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::OrImmediateShifted: s << "oris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::XorImmediate: s << "xori r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::XorImmediateShifted: s << "xoris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::LoadWordZero: s << "lwz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::StoreWord: s << "stw r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::Add: s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::SubtractFrom: s << "subf r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::MultiplyLowWord: s << "mullw r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::Negate: s << "neg r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
+    case Op::ExtendSignHalfword: s << "extsh r" << unsigned(i.ra) << ", r" << unsigned(i.rt); break;
+    case Op::ExtendSignByte: s << "extsb r" << unsigned(i.ra) << ", r" << unsigned(i.rt); break;
+    case Op::CountLeadingZerosWord: s << "cntlzw r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
+    case Op::OrRegister: s << "or r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::XorRegister: s << "xor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::AndRegister: s << "and r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::NorRegister: s << "nor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::Branch: s << "b " << i.branch_target << (i.absolute ? " (absolute)" : "") << (i.link ? " (link)" : ""); break;
+    case Op::Unsupported: s << "unsupported 0x" << std::hex << i.raw; break;
     }
     return s.str();
 }
