@@ -47,14 +47,14 @@ int main() {
     assert(loaded.image_base==0x82000000);
     assert(loaded.entry_point==0x82001000);
     assert(loaded.image.size()==0x2000);
-    assert(loaded.image[0x1000]==0x7f);
+    assert(loaded.image[0]==0x4d); // PE headers are mapped at RVA 0\n    assert(loaded.image[0x1000]==0x7f); // raw section data is mapped at its RVA\n    assert(loaded.image[0x200]==0); // raw file offset is not used as an RVA
 
     auto short_image=bytes;
     short_image.resize(0x100+0x1100);
     const auto zero_filled=nr360::load_xex2_uncompressed_image(short_image);
     assert(zero_filled.image.size()==0x2000);
     assert(zero_filled.image[0x1000]==0x7f);
-    assert(zero_filled.image[0x1fff]==0);
+    assert(zero_filled.image[0x1fff]==0);\n\n    auto bad_raw_pointer=bytes;\n    le32(bad_raw_pointer,0x100+0x80+24+224+20,0x1fff);\n    rejected=false;\n    try { (void)nr360::load_xex2_uncompressed_image(bad_raw_pointer); }\n    catch (const std::runtime_error&) { rejected=true; }\n    assert(rejected);
 
     auto encrypted=bytes;
     encrypted[0x45]=0; encrypted[0x46]=0; encrypted[0x47]=1;
