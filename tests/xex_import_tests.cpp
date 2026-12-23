@@ -28,13 +28,14 @@ int main() {
     image.image.resize(32, 0);
     put_be32(image.image, 0, 0x00001234u); // variable import, ordinal 0x1234
     put_be32(image.image, 4, 0x01005678u); // function thunk, ordinal 0x5678
-    put_be32(image.image, 8, 0x7d6903a6u); // mtspr CTR,r11 (preserved)
-    put_be32(image.image, 12, 0x4e800420u); // bctr (preserved)
+    put_be32(image.image, 12, 0x7d6903a6u); // mtspr CTR,r11 (preserved)
+    put_be32(image.image, 16, 0x4e800420u); // bctr (preserved)
 
     nr360::XexImportLibrary library;
     library.name = "xboxkrnl.exe";
     library.import_thunks = {0x82000000u, 0x82000004u};
 
+    const auto unresolved_image = image;
     const auto resolved = nr360::resolve_xex2_imports(
         image, {library},
         [](const std::string& name, std::uint16_t ordinal, std::uint8_t type)
@@ -49,10 +50,11 @@ int main() {
     assert(get_be32(image.image, 0) == 0x8200abcdu);
     assert(get_be32(image.image, 4) == 0x3d608123u); // lis r11,0x8123
     assert(get_be32(image.image, 8) == 0x616b4567u); // ori r11,r11,0x4567
-    assert(get_be32(image.image, 12) == 0x4e800420u); // bctr unchanged
+    assert(get_be32(image.image, 12) == 0x7d6903a6u); // mtspr CTR unchanged
+    assert(get_be32(image.image, 16) == 0x4e800420u); // bctr unchanged
 
     const auto unresolved = nr360::resolve_xex2_imports(
-        image, {library},
+        const_cast<nr360::XexLoadedImage&>(unresolved_image), {library},
         [](const std::string&, std::uint16_t, std::uint8_t)
             -> std::optional<std::uint32_t> { return std::nullopt; });
     assert(unresolved.resolved == 0);
