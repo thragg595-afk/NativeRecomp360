@@ -27,23 +27,23 @@ int main() {
         "    add w11, w9, w10\n"
         "    str w11, [x19, #0]\n");
 
-    Instruction ori{};
-    ori.op = Op::OrImmediate;
-    ori.rt = 2; ori.ra = 3; ori.immediate = 0x1234;
-    assert(emit_arm64(ori) ==
-        "    ldr w9, [x19, #8]\n"
-        "    mov w10, #4660\n"
-        "    orr w11, w9, w10\n"
-        "    str w11, [x19, #12]\n");
+    Instruction mulli{};
+    mulli.op = Op::MultiplyImmediate;
+    mulli.rt = 6; mulli.ra = 7; mulli.immediate = -3;
+    assert(emit_arm64(mulli) ==
+        "    ldr w9, [x19, #28]\n"
+        "    mov w10, #-3\n"
+        "    mul w11, w9, w10\n"
+        "    str w11, [x19, #24]\n");
 
-    Instruction xoris{};
-    xoris.op = Op::XorImmediateShifted;
-    xoris.rt = 2; xoris.ra = 3; xoris.immediate = 1;
-    assert(emit_arm64(xoris) ==
+    Instruction nor{};
+    nor.op = Op::NorRegister;
+    nor.rt = 2; nor.ra = 3; nor.rb = 4;
+    assert(emit_arm64(nor) ==
         "    ldr w9, [x19, #8]\n"
-        "    mov w10, #1\n"
-        "    lsl w10, w10, #16\n"
-        "    eor w11, w9, w10\n"
+        "    ldr w10, [x19, #16]\n"
+        "    orr w11, w9, w10\n"
+        "    mvn w11, w11\n"
         "    str w11, [x19, #12]\n");
 
     Instruction unsupported{};
