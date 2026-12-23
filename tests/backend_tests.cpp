@@ -77,6 +77,14 @@ int main() {
         "    sxtb w11, w9\n"
         "    str w11, [x19, #80]\n");
 
+    Instruction cntlzw{};
+    cntlzw.op = Op::CountLeadingZerosWord;
+    cntlzw.rt = 21; cntlzw.ra = 22;
+    assert(emit_arm64(cntlzw) ==
+        "    ldr w9, [x19, #88]\\n"
+        "    clz w11, w9\\n"
+        "    str w11, [x19, #84]\\n");
+
     Instruction nor{};
     nor.op = Op::NorRegister;
     nor.rt = 2; nor.ra = 3; nor.rb = 4;
