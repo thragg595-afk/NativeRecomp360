@@ -124,6 +124,13 @@ void Interpreter::step(CpuState& state) const {
     }
     case Op::AddImmediate:
         state.gpr[instruction.rt] = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate); break;
+    case Op::SubtractFromImmediateCarry: {
+        const auto lhs = static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate));
+        const auto rhs = state.gpr[instruction.ra];
+        state.gpr[instruction.rt] = lhs - rhs;
+        state.xer = (state.xer & ~(1u << 29)) | ((lhs >= rhs) ? (1u << 29) : 0u);
+        break;
+    }
     case Op::AddImmediateCarry:
     case Op::AddImmediateCarryRecord: {
         const auto lhs = state.gpr[instruction.ra];

@@ -25,6 +25,13 @@ int main() {
     assert(add_record_asm.find("cmp w11, wzr\n") != std::string::npos);
     assert(add_record_asm.find("bfi w15, w12, #28, #4\n") != std::string::npos);
 
+    Instruction subfic{};
+    subfic.op = Op::SubtractFromImmediateCarry; subfic.rt = 3; subfic.ra = 4; subfic.immediate = -2;
+    const auto subfic_asm = emit_arm64(subfic);
+    assert(subfic_asm.find("subs w11, w9, w10\n") != std::string::npos);
+    assert(subfic_asm.find("cset w12, hs\n") != std::string::npos);
+    assert(subfic_asm.find("bfi w13, w12, #29, #1\n") != std::string::npos);
+
     Instruction addic{};
     addic.op = Op::AddImmediateCarry; addic.rt = 3; addic.ra = 4; addic.immediate = -1;
     const auto addic_asm = emit_arm64(addic);
@@ -310,7 +317,7 @@ int main() {
     assert(assembly.good());
     assembly << ".text\n.global nr360_backend_validation\nnr360_backend_validation:\n";
     std::vector<Instruction> validation_block{
-        addi, addic, addic_record, mulli, rotate, insert, cmpwi, cmplwi, andi, andis,
+        addi, subfic, addic, addic_record, mulli, rotate, insert, cmpwi, cmplwi, andi, andis,
         add_record, mflr, mtlr, mfctr, mtctr, lbzx, lhzx, lhax, lwzx, stbx, sthx, stwx, lha, nor,
         lwz, stw, lbz, lhz, stb, sth, branch, bc
     };

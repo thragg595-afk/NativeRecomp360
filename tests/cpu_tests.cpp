@@ -241,6 +241,32 @@ int main() {
     assert(mapped_memory.read8(0x1094) == 0xabu);
     assert(mapped_memory.read16(0x1096) == 0xcdefu);
 
+    // subfic computes SIMM - rA and sets CA when the unsigned subtraction has no borrow.
+    std::vector<std::uint8_t> subfic_memory(8);
+    const std::uint32_t subfic_program[] = {
+        (8u << 26) | (3u << 21) | (4u << 16) | 3u,
+        (8u << 26) | (5u << 21) | (4u << 16) | 1u
+    };
+    for (unsigned i = 0; i < 2; ++i) {
+        const auto w = subfic_program[i];
+        subfic_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        subfic_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        subfic_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        subfic_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState subfic_state{};
+    subfic_state.gpr[4] = 2u;
+    subfic_state.xer = 0x80000000u;
+    nr360::Interpreter subfic_interpreter(subfic_memory);
+    subfic_interpreter.step(subfic_state);
+    assert(subfic_state.gpr[3] == 1u);
+    assert((subfic_state.xer & (1u << 29)) != 0);
+    assert((subfic_state.xer & (1u << 31)) != 0);
+    subfic_interpreter.step(subfic_state);
+    assert(subfic_state.gpr[5] == 0xffffffffu);
+    assert((subfic_state.xer & (1u << 29)) == 0);
+    assert((subfic_state.xer & (1u << 31)) != 0);
+
     // addic updates XER[CA]; addic. also records CR0 while preserving XER[SO].
     std::vector<std::uint8_t> carry_memory(8);
     const std::uint32_t carry_program[] = {

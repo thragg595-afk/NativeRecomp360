@@ -60,6 +60,16 @@ std::string emit_arm64(const Instruction& i) {
             << "    add w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
         break;
+    case Op::SubtractFromImmediateCarry:
+        out << "    ldr w9, =" << i.immediate << "\n";
+        load_gpr(out, i.ra, "w10");
+        out << "    subs w11, w9, w10\n"
+            << "    cset w12, hs\n"
+            << "    ldr w13, [x21]\n"
+            << "    bfi w13, w12, #29, #1\n"
+            << "    str w13, [x21]\n";
+        store_gpr(out, i.rt, "w11");
+        break;
     case Op::AddImmediateCarry:
     case Op::AddImmediateCarryRecord:
         load_gpr(out, i.ra, "w9");

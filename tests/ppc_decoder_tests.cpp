@@ -26,6 +26,9 @@ int main() {
     assert(rotate.rt == 3 && rotate.ra == 4 && rotate.shift == 8);
     assert(rotate.mask_begin == 0 && rotate.mask_end == 23);
 
+    const auto subfic = nr360::decode_ppc((8u << 26) | (3u << 21) | (4u << 16) | 0xfffeu);
+    assert(subfic.op == nr360::Op::SubtractFromImmediateCarry && subfic.rt == 3 && subfic.ra == 4 && subfic.immediate == -2);
+
     const auto addic = nr360::decode_ppc((12u << 26) | (3u << 21) | (4u << 16) | 0xffffu);
     assert(addic.op == nr360::Op::AddImmediateCarry && addic.rt == 3 && addic.ra == 4 && addic.immediate == -1);
     const auto addic_record = nr360::decode_ppc((13u << 26) | (5u << 21) | (6u << 16) | 7u);
