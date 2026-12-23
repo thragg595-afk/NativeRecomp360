@@ -31,4 +31,9 @@ XdvdfsVolume parse_xdvdfs_volume(const std::vector<std::uint8_t>& image);
 std::vector<XdvdfsEntry> list_xdvdfs_entries_recursive(
     const std::vector<std::uint8_t>& image, const XdvdfsVolume& volume);
 
+// Read one regular file's stored bytes from the image. Directories are rejected.
+std::vector<std::uint8_t> read_xdvdfs_file(
+    const std::vector<std::uint8_t>& image, const XdvdfsVolume& volume,
+    const XdvdfsEntry& entry);
+
 } // namespace nr360
