@@ -43,14 +43,14 @@ int main() {
     insert.rt = 3; insert.ra = 4; insert.shift = 4;
     insert.mask_begin = 28; insert.mask_end = 3;
     assert(emit_arm64(insert) ==
-        "    ldr w9, [x19, #12]\\n"
-        "    ldr w10, [x19, #16]\\n"
-        "    ror w13, w9, #28\\n"
-        "    ldr w12, =4026531855\\n"
-        "    and w13, w13, w12\\n"
-        "    bic w10, w10, w12\\n"
-        "    orr w11, w10, w13\\n"
-        "    str w11, [x19, #16]\\n");
+        "    ldr w9, [x19, #12]\n"
+        "    ldr w10, [x19, #16]\n"
+        "    ror w13, w9, #28\n"
+        "    ldr w12, =4026531855\n"
+        "    and w13, w13, w12\n"
+        "    bic w10, w10, w12\n"
+        "    orr w11, w10, w13\n"
+        "    str w11, [x19, #16]\n");
 
     Instruction mulli{};
     mulli.op = Op::MultiplyImmediate;
@@ -81,9 +81,9 @@ int main() {
     cntlzw.op = Op::CountLeadingZerosWord;
     cntlzw.rt = 21; cntlzw.ra = 22;
     assert(emit_arm64(cntlzw) ==
-        "    ldr w9, [x19, #88]\\n"
-        "    clz w11, w9\\n"
-        "    str w11, [x19, #84]\\n");
+        "    ldr w9, [x19, #88]\n"
+        "    clz w11, w9\n"
+        "    str w11, [x19, #84]\n");
 
     Instruction nor{};
     nor.op = Op::NorRegister;
