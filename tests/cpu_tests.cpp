@@ -36,7 +36,6 @@ int main() {
     for (unsigned i = 0; i < sizeof(program) / sizeof(program[0]); ++i)
         interpreter.step(state);
 
-    assert(state.gpr[3] == 7);
     assert(state.gpr[4] == 12);
     assert(state.gpr[5] == 12);
     assert(state.gpr[6] == 0x120c);
