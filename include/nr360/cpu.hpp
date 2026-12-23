@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nr360/ppc_decoder.hpp"
+#include "nr360/guest_memory.hpp"
 
 #include <array>
 #include <cstdint>
@@ -19,11 +20,13 @@ struct CpuState {
 
 class Interpreter {
 public:
-    explicit Interpreter(std::vector<std::uint8_t>& memory) : memory_(memory) {}
+    explicit Interpreter(std::vector<std::uint8_t>& memory) : vector_memory_(&memory) {}
+    explicit Interpreter(GuestMemory& memory) : guest_memory_(&memory) {}
     void step(CpuState& state) const;
 
 private:
-    std::vector<std::uint8_t>& memory_;
+    std::vector<std::uint8_t>* vector_memory_{};
+    GuestMemory* guest_memory_{};
 };
 
 } // namespace nr360
