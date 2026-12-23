@@ -76,6 +76,18 @@ int main() {
         if (word_at(record_arithmetic, n) == cr_store) ++record_cr_stores;
     assert(record_cr_stores == 2u);
 
+    // neg., extsh., extsb. and cntlzw. all record their result in CR0.
+    const auto record_unary = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (104u << 1) | 1u, // neg.
+        (31u << 26) | (5u << 21) | (6u << 16) | (922u << 1) | 1u, // extsh.
+        (31u << 26) | (7u << 21) | (8u << 16) | (954u << 1) | 1u, // extsb.
+        (31u << 26) | (9u << 21) | (10u << 16) | (26u << 1) | 1u // cntlzw.
+    }, 0x3f90);
+    unsigned unary_cr_stores = 0;
+    for (std::size_t n = 0; n < record_unary.size() / 4u; ++n)
+        if (word_at(record_unary, n) == cr_store) ++unary_cr_stores;
+    assert(unary_cr_stores == 4u);
+
     const auto xer_load = 0xb9400000u |
         ((offsetof(nr360::CpuState, xer) / 4u) << 10) | (20u << 5) | 13u;
     const auto xer_store = 0xb9000000u |
