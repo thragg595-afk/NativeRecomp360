@@ -52,6 +52,21 @@ void Arm64Encoder::mul_w(unsigned rd, unsigned rn, unsigned rm) {
     emit(0x1b007c00u | (rm << 16) | (rn << 5) | rd);
 }
 
+void Arm64Encoder::smull_x(unsigned rd, unsigned rn, unsigned rm) {
+    check_register(rd); check_register(rn); check_register(rm);
+    emit(0x9b207c00u | (rm << 16) | (rn << 5) | rd);
+}
+
+void Arm64Encoder::sxtw_x(unsigned rd, unsigned rn) {
+    check_register(rd); check_register(rn);
+    emit(0x93407c00u | (rn << 5) | rd);
+}
+
+void Arm64Encoder::cmp_x(unsigned rn, unsigned rm) {
+    check_register(rn); check_register(rm);
+    emit(0xeb00001fu | (rm << 16) | (rn << 5));
+}
+
 void Arm64Encoder::orr_w(unsigned rd, unsigned rn, unsigned rm) {
     check_register(rd); check_register(rn); check_register(rm);
     emit(0x2a000000u | (rm << 16) | (rn << 5) | rd);
