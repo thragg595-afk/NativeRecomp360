@@ -163,13 +163,20 @@ void Interpreter::step(CpuState& state) const {
     }
     case Op::AddImmediateShifted:
         state.gpr[instruction.rt] = base_register(state, instruction.ra) + (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16); break;
-    case Op::RotateLeftWordImmediateInsert: {
-        const auto mask = ppc_mask(instruction.mask_begin, instruction.mask_end);
-        const auto rotated = std::rotl(state.gpr[instruction.rt], instruction.shift);
-        state.gpr[instruction.ra] = (state.gpr[instruction.ra] & ~mask) | (rotated & mask); break;
-    }
+    case Op::RotateLeftWordImmediateInsert:
     case Op::RotateLeftWordImmediateMask:
-        state.gpr[instruction.ra] = std::rotl(state.gpr[instruction.rt], instruction.shift) & ppc_mask(instruction.mask_begin, instruction.mask_end); break;
+    case Op::RotateLeftWordRegisterMask: {
+        const auto shift = instruction.op == Op::RotateLeftWordRegisterMask
+            ? (state.gpr[instruction.rb] & 31u) : instruction.shift;
+        const auto mask = ppc_mask(instruction.mask_begin, instruction.mask_end);
+        const auto rotated = std::rotl(state.gpr[instruction.rt], static_cast<int>(shift));
+        const auto result = instruction.op == Op::RotateLeftWordImmediateInsert
+            ? ((state.gpr[instruction.ra] & ~mask) | (rotated & mask))
+            : (rotated & mask);
+        state.gpr[instruction.ra] = result;
+        if (instruction.record) set_cr0_from_result(state, result);
+        break;
+    }
     case Op::MultiplyImmediate:
         state.gpr[instruction.rt] = state.gpr[instruction.ra] * static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)); break;
     case Op::OrImmediate: state.gpr[instruction.ra] = state.gpr[instruction.rt] | unsigned_immediate(instruction); break;
@@ -362,21 +369,41 @@ void Interpreter::step(CpuState& state) const {
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
         break;
     case Op::OrRegister:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb];
-        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
-        break;
     case Op::XorRegister:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ state.gpr[instruction.rb];
-        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
-        break;
     case Op::AndRegister:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] & state.gpr[instruction.rb];
-        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
-        break;
     case Op::NorRegister:
-        state.gpr[instruction.ra] = ~(state.gpr[instruction.rt] | state.gpr[instruction.rb]);
-        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
+    case Op::EquivalenceRegister:
+    case Op::NandRegister:
+    case Op::AndComplementRegister:
+    case Op::OrComplementRegister: {
+        const auto lhs = state.gpr[instruction.rt];
+        const auto rhs = state.gpr[instruction.rb];
+        std::uint32_t result = 0;
+        switch (instruction.op) {
+        case Op::OrRegister: result = lhs | rhs; break;
+        case Op::XorRegister: result = lhs ^ rhs; break;
+        case Op::AndRegister: result = lhs & rhs; break;
+        case Op::NorRegister: result = ~(lhs | rhs); break;
+        case Op::EquivalenceRegister: result = ~(lhs ^ rhs); break;
+        case Op::NandRegister: result = ~(lhs & rhs); break;
+        case Op::AndComplementRegister: result = lhs & ~rhs; break;
+        case Op::OrComplementRegister: result = lhs | ~rhs; break;
+        default: break;
+        }
+        state.gpr[instruction.ra] = result;
+        if (instruction.record) set_cr0_from_result(state, result);
         break;
+    }
+    case Op::ShiftLeftWord:
+    case Op::ShiftRightWord: {
+        const auto shift = state.gpr[instruction.rb] & 0x3fu;
+        const auto source = state.gpr[instruction.rt];
+        const auto result = shift >= 32u ? 0u :
+            (instruction.op == Op::ShiftLeftWord ? source << shift : source >> shift);
+        state.gpr[instruction.ra] = result;
+        if (instruction.record) set_cr0_from_result(state, result);
+        break;
+    }
     case Op::Branch:
         if (instruction.link) state.lr = current_pc + 4;
         state.pc = instruction.absolute ? instruction.branch_target : current_pc + instruction.branch_target; break;
