@@ -14,6 +14,7 @@ add_library(recomp_core
     src/arm64_encoder.cpp
     src/ppc_to_arm64.cpp
     src/dynamic_recompiler.cpp
+    src/ppc_machine.cpp
     src/xex.cpp
     src/xdvdfs.cpp
 )
@@ -25,6 +26,9 @@ target_link_libraries(nr360 PRIVATE recomp_core)
 
 add_executable(nr360-recompile tools/nr360_recompile.cpp)
 target_link_libraries(nr360-recompile PRIVATE recomp_core)
+
+add_executable(nr360-run tools/nr360_run.cpp)
+target_link_libraries(nr360-run PRIVATE recomp_core)
 
 enable_testing()
 
@@ -52,6 +56,11 @@ add_executable(dynamic_recompiler_tests tests/dynamic_recompiler_tests.cpp)
 target_link_libraries(dynamic_recompiler_tests PRIVATE recomp_core)
 target_compile_options(dynamic_recompiler_tests PRIVATE -UNDEBUG)
 add_test(NAME dynamic_recompiler_tests COMMAND dynamic_recompiler_tests)
+
+add_executable(ppc_machine_tests tests/ppc_machine_tests.cpp)
+target_link_libraries(ppc_machine_tests PRIVATE recomp_core)
+target_compile_options(ppc_machine_tests PRIVATE -UNDEBUG)
+add_test(NAME ppc_machine_tests COMMAND ppc_machine_tests)
 
 add_executable(backend_tests tests/backend_tests.cpp)
 target_link_libraries(backend_tests PRIVATE recomp_core)
