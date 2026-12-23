@@ -256,6 +256,12 @@ int main() {
     assert(register_carry_load && register_carry_store);
     assert(xer_register_carry.size() > 4u * 20u * 4u);
 
+    // addo updates XER[OV] and sticky XER[SO] in the native translation.
+    const auto add_overflow_native = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (778u << 1) | 1u
+    }, 0x3fb4);
+    assert(add_overflow_native.size() > 10u * 4u);
+
     // mfcr reads the whole CR and mtcrf replaces only selected CR fields.
     const auto cr_transfers = compiler.compile_block({
         (31u << 26) | (3u << 21) | (19u << 1), // mfcr r3
