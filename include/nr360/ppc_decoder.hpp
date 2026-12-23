@@ -18,7 +18,7 @@ enum class Op {
     StoreByteIndexed, StoreHalfwordIndexed, StoreWordIndexed,
     Add, AddZeroExtended, AddMinusOneExtended, SubtractFrom, MultiplyLowWord, Negate,
     ExtendSignHalfword, ExtendSignByte, CountLeadingZerosWord,
-    OrRegister, XorRegister, AndRegister, NorRegister, Branch, BranchConditional, Unsupported
+    OrRegister, XorRegister, AndRegister, NorRegister, Branch, BranchConditional, BranchConditionalToLinkRegister, BranchConditionalToCountRegister, Unsupported
 };
 
 struct Instruction {
