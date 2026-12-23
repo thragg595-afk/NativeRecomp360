@@ -38,6 +38,20 @@ int main() {
         "    and w11, w10, w12\n"
         "    str w11, [x19, #16]\n");
 
+    Instruction insert{};
+    insert.op = Op::RotateLeftWordImmediateInsert;
+    insert.rt = 3; insert.ra = 4; insert.shift = 4;
+    insert.mask_begin = 28; insert.mask_end = 3;
+    assert(emit_arm64(insert) ==
+        "    ldr w9, [x19, #12]\\n"
+        "    ldr w10, [x19, #16]\\n"
+        "    ror w13, w9, #28\\n"
+        "    ldr w12, =4026531855\\n"
+        "    and w13, w13, w12\\n"
+        "    bic w10, w10, w12\\n"
+        "    orr w11, w10, w13\\n"
+        "    str w11, [x19, #16]\\n");
+
     Instruction mulli{};
     mulli.op = Op::MultiplyImmediate;
     mulli.rt = 6; mulli.ra = 7; mulli.immediate = -3;
