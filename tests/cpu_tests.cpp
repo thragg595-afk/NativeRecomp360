@@ -424,4 +424,55 @@ int main() {
     assert((addme_state.xer & (1u << 29)) != 0);
     assert((addme_state.xer & (1u << 31)) != 0);
     assert((addme_state.cr >> 28) == 9u);
+
+    // Register carry arithmetic checks result, CA, Rc/CR0 and SO preservation.
+    std::vector<std::uint8_t> register_carry_memory(8u * 4u);
+    const std::uint32_t register_carry_program[] = {
+        x_form(3, 4, 5, 10),             // addc r3,r4,r5
+        x_form(6, 7, 8, 138) | 1u,       // adde. r6,r7,r8
+        x_form(9, 10, 11, 8),            // subfc r9,r10,r11
+        x_form(12, 13, 14, 136),         // subfe r12,r13,r14
+        x_form(15, 16, 17, 136),         // subfe r15,r16,r17
+        x_form(18, 19, 20, 136),         // subfe r18,r19,r20
+        x_form(21, 22, 23, 10) | 1u,     // addc. r21,r22,r23
+        x_form(24, 25, 26, 138)          // adde r24,r25,r26
+    };
+    for (unsigned i = 0; i < 8; ++i) {
+        const auto w = register_carry_program[i];
+        register_carry_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        register_carry_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        register_carry_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        register_carry_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState register_carry_state{};
+    register_carry_state.gpr[4] = 0xffffffffu;
+    register_carry_state.gpr[5] = 1u;          // addc wraps and sets CA
+    register_carry_state.gpr[7] = 0xffffffffu;
+    register_carry_state.gpr[8] = 0u;          // adde consumes CA=1, wraps
+    register_carry_state.gpr[10] = 2u;
+    register_carry_state.gpr[11] = 1u;         // subfc: 1 - 2, borrow
+    register_carry_state.gpr[13] = 2u;
+    register_carry_state.gpr[14] = 1u;         // subfe with CA=0: 1 - 2 - 1
+    register_carry_state.gpr[16] = 2u;
+    register_carry_state.gpr[17] = 2u;         // subfe with CA=0: equal operands
+    register_carry_state.gpr[19] = 2u;
+    register_carry_state.gpr[20] = 2u;         // subfe with CA=0 after prior CA=0
+    register_carry_state.gpr[22] = 0u;
+    register_carry_state.gpr[23] = 0u;         // addc. records EQ
+    register_carry_state.gpr[25] = 0xffffffffu;
+    register_carry_state.gpr[26] = 0u;         // adde consumes CA=0
+    register_carry_state.xer = 1u << 31;       // SO must survive every operation
+    nr360::Interpreter register_carry_interpreter(register_carry_memory);
+    for (unsigned i = 0; i < 8; ++i) register_carry_interpreter.step(register_carry_state);
+    assert(register_carry_state.gpr[3] == 0u);
+    assert(register_carry_state.gpr[6] == 0u);
+    assert(register_carry_state.gpr[9] == 0xffffffffu);
+    assert(register_carry_state.gpr[12] == 0xfffffffeu);
+    assert(register_carry_state.gpr[15] == 0xffffffffu);
+    assert(register_carry_state.gpr[18] == 0xffffffffu);
+    assert(register_carry_state.gpr[21] == 0u);
+    assert(register_carry_state.gpr[24] == 0xffffffffu);
+    assert((register_carry_state.xer & (1u << 29)) == 0u);
+    assert((register_carry_state.xer & (1u << 31)) != 0u);
+    assert((register_carry_state.cr >> 28) == 3u); // EQ | SO from addc.
 }
