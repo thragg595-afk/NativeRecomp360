@@ -57,8 +57,8 @@ void write_xer_overflow_from_flag(Arm64Encoder& out, unsigned overflow_reg) {
     out.and_w(12, 12, 14);
     emit_u32(out, 14, 30);
     out.lsrv_w(14, 13, 14);
-    emit_u32(out, 13, 1);
-    out.and_w(14, 14, 13);
+    emit_u32(out, 15, 1);
+    out.and_w(14, 14, 15);
     out.orr_w(12, 12, 14);
     emit_u32(out, 14, 31);
     out.lslv_w(12, 12, 14);
@@ -389,8 +389,8 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
             // OV is already in bit 30; fold it into SO.
             emit_u32(out, 14, 30);
             out.lsrv_w(14, 13, 14);
-            emit_u32(out, 13, 1);
-            out.and_w(14, 14, 13);
+            emit_u32(out, 15, 1);
+            out.and_w(14, 14, 15);
             out.orr_w(12, 12, 14);
             emit_u32(out, 14, 31);
             out.lslv_w(12, 12, 14);
