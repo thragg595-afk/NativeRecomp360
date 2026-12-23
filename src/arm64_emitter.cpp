@@ -51,6 +51,11 @@ void emit_immediate(std::ostringstream& out, const Instruction& i, const char* m
 }
 
 std::string emit_arm64(const Instruction& i) {
+    if (i.overflow)
+        throw std::runtime_error("OE arithmetic is not supported by the assembly text emitter");
+    if (i.record && (i.op == Op::RotateLeftWordImmediateInsert ||
+                     i.op == Op::RotateLeftWordImmediateMask))
+        throw std::runtime_error("record-form rotate is not supported by the assembly text emitter");
     std::ostringstream out;
     switch (i.op) {
     case Op::AddImmediate:
@@ -372,6 +377,9 @@ std::string emit_arm64(const Instruction& i) {
         throw std::runtime_error("branch emission requires emit_arm64_block or a runtime dispatcher");
     case Op::Unsupported:
         throw std::runtime_error("cannot emit unsupported PowerPC instruction");
+    default:
+        throw std::runtime_error("PowerPC operation is not supported by the assembly text emitter: " +
+                                 describe(i));
     }
     return out.str();
 }
