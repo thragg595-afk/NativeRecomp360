@@ -127,7 +127,8 @@ std::uint32_t ppc_mask(unsigned begin, unsigned end) {
 
 void emit_instruction(Arm64Encoder& out, const Instruction& i,
                       std::uint32_t guest_pc,
-                      std::vector<std::pair<std::size_t, std::uint32_t>>& branches) {
+                      std::vector<std::pair<std::size_t, std::uint32_t>>& branches,
+                      std::vector<std::size_t>& block_exits) {
     switch (i.op) {
     case Op::CompareImmediate:
     case Op::CompareLogicalImmediate:
@@ -677,8 +678,62 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         return;
     }
     case Op::BranchConditionalToLinkRegister:
-    case Op::BranchConditionalToCountRegister:
-        throw std::runtime_error("indirect PowerPC conditional branches require runtime dispatch");
+    case Op::BranchConditionalToCountRegister: {
+        const bool to_ctr = i.op == Op::BranchConditionalToCountRegister;
+        const unsigned bo = i.branch_options;
+        if (to_ctr && (bo & 0x04u) == 0)
+            throw std::runtime_error("bcctr requires BO[2] = 1");
+
+        // Capture the destination before LK can overwrite LR (bclrl).
+        load_cpu_field(out, to_ctr ? offsetof(CpuState, ctr)
+                                   : offsetof(CpuState, lr), 9);
+        emit_u32(out, 10, 0xfffffffcu);
+        out.and_w(9, 9, 10);
+
+        std::vector<std::pair<std::size_t, unsigned>> failures;
+        if (!to_ctr && (bo & 0x04u) == 0) {
+            load_cpu_field(out, offsetof(CpuState, ctr), 11);
+            out.movz_w(10, 1);
+            out.sub_w(11, 11, 10);
+            store_cpu_field(out, offsetof(CpuState, ctr), 11);
+            out.movz_w(10, 0);
+            out.cmp_w(11, 10);
+            // CTR_ok = (CTR != 0) XOR BO[3].
+            failures.emplace_back(out.words().size(),
+                                  (bo & 0x02u) != 0 ? 1u : 0u);
+            out.b_cond(0, (bo & 0x02u) != 0 ? 1u : 0u);
+        }
+        if ((bo & 0x10u) == 0) {
+            load_cpu_field(out, offsetof(CpuState, cr), 11);
+            out.movz_w(10, 31u - i.condition_bit);
+            out.lsrv_w(11, 11, 10);
+            out.movz_w(10, 1);
+            out.and_w(11, 11, 10);
+            out.movz_w(10, 0);
+            out.cmp_w(11, 10);
+            // The selected CR bit must equal BO[1].
+            failures.emplace_back(out.words().size(),
+                                  (bo & 0x08u) != 0 ? 0u : 1u);
+            out.b_cond(0, (bo & 0x08u) != 0 ? 0u : 1u);
+        }
+
+        if (i.link) {
+            emit_u32(out, 11, guest_pc + 4u);
+            store_cpu_field(out, offsetof(CpuState, lr), 11);
+        }
+        store_cpu_field(out, offsetof(CpuState, pc), 9);
+        const auto exit_branch = out.words().size();
+        out.b(0);
+        block_exits.push_back(exit_branch);
+
+        const auto fallthrough = out.words().size();
+        for (const auto& failure : failures) {
+            const auto delta = static_cast<std::int64_t>(fallthrough) -
+                               static_cast<std::int64_t>(failure.first);
+            out.patch_b_cond(failure.first, static_cast<std::int32_t>(delta * 4));
+        }
+        return;
+    }
     default:
         throw std::runtime_error("PowerPC operation is not machine-code translated: " +
                                  describe(i));
@@ -700,6 +755,7 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
     Arm64Encoder out;
     std::unordered_map<std::uint32_t, std::size_t> guest_to_native;
     std::vector<std::pair<std::size_t, std::uint32_t>> branches;
+    std::vector<std::size_t> block_exits;
     guest_to_native.reserve(ppc_words.size());
 
     for (std::size_t index = 0; index < ppc_words.size(); ++index) {
@@ -708,7 +764,7 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
         if (!guest_to_native.emplace(guest_pc, out.words().size()).second)
             throw std::invalid_argument("PowerPC block contains duplicate wrapped guest addresses");
         const auto decoded = decode_ppc(ppc_words[index]);
-        emit_instruction(out, decoded, guest_pc, branches);
+        emit_instruction(out, decoded, guest_pc, branches, block_exits);
     }
 
     for (const auto& [branch_index, guest_target] : branches) {
@@ -721,6 +777,15 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
         if (byte_delta < std::numeric_limits<std::int32_t>::min() ||
             byte_delta > std::numeric_limits<std::int32_t>::max())
             throw std::out_of_range("AArch64 branch relocation exceeds 32-bit delta");
+        out.patch_b(branch_index, static_cast<std::int32_t>(byte_delta));
+    }
+
+    // Indirect branches leave the current translated block with CpuState::pc
+    // set to the guest destination. The dispatcher can then resolve that PC.
+    for (const auto branch_index : block_exits) {
+        const auto byte_delta =
+            (static_cast<std::int64_t>(out.words().size()) -
+             static_cast<std::int64_t>(branch_index)) * 4;
         out.patch_b(branch_index, static_cast<std::int32_t>(byte_delta));
     }
 
