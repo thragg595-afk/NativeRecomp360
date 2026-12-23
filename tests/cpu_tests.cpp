@@ -546,10 +546,10 @@ int main() {
             (0u << 6) | (31u << 1) | 1u, // rlwnm.
         x_form(3, 7, 8, 24) | 1u,  // slw.
         x_form(3, 9, 10, 536) | 1u, // srw.
-        x_form(11, 12, 4, 284) | 1u, // eqv.
-        x_form(11, 13, 4, 476) | 1u, // nand.
-        x_form(11, 14, 4, 60) | 1u,  // andc.
-        x_form(11, 15, 4, 412) | 1u  // orc.
+        x_form(11, 12, 16, 284) | 1u, // eqv.
+        x_form(11, 13, 16, 476) | 1u, // nand.
+        x_form(11, 14, 16, 60) | 1u,  // andc.
+        x_form(11, 15, 16, 412) | 1u  // orc.
     };
     for (unsigned i = 0; i < 8; ++i) {
         const auto w = extended_integer_program[i];
@@ -572,6 +572,7 @@ int main() {
     extended_integer_state.gpr[13] = 0x33333333u;
     extended_integer_state.gpr[14] = 0x33333333u;
     extended_integer_state.gpr[15] = 0x33333333u;
+    extended_integer_state.gpr[16] = 0x33333333u;
     extended_integer_state.xer = 1u << 31;
     nr360::Interpreter extended_integer_interpreter(extended_integer_memory);
     extended_integer_interpreter.step(extended_integer_state);
