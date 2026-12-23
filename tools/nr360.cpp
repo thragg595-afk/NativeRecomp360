@@ -1,4 +1,5 @@
 #include "nr360/ppc_decoder.hpp"
+#include "nr360/guest_memory.hpp"
 #include "nr360/xex.hpp"
 #include "nr360/xdvdfs.hpp"
 
@@ -19,6 +20,20 @@ std::vector<std::uint8_t> read_file(const std::string& path) {
     std::ifstream input(path, std::ios::binary);
     if (!input) throw std::runtime_error("cannot open input file: " + path);
     return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
+int load_xex(const std::string& path) {
+    auto bytes = read_file(path);
+    auto image = nr360::load_xex2_uncompressed_image(bytes);
+    const auto base = image.image_base;
+    const auto entry = image.entry_point;
+    nr360::GuestMemory memory(std::move(image.image), base);
+    std::cout << "Loaded XEX2 PE32 PowerPC image into guest memory\\n"
+              << "Image base: 0x" << std::hex << base << "\\n"
+              << "Entry point: 0x" << entry << "\\n"
+              << std::dec << "Mapped bytes: " << memory.size() << "\\n"
+              << "This validates and maps the image only; it does not resolve imports or execute the title.\\n";
+    return 0;
 }
 
 int inspect_xex(const std::string& path) {
@@ -150,6 +165,8 @@ int main(int argc, char** argv) {
     try {
         if (argc == 3 && std::string(argv[1]) == "inspect-xex")
             return inspect_xex(argv[2]);
+        if (argc == 3 && std::string(argv[1]) == "load-xex")
+            return load_xex(argv[2]);
         if (argc == 3 && std::string(argv[1]) == "inspect-xdvdfs")
             return inspect_xdvdfs(argv[2]);
         if (argc == 4 && std::string(argv[1]) == "extract-xdvdfs")
