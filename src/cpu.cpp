@@ -27,6 +27,10 @@ std::uint32_t base_register(const CpuState& s, std::uint8_t ra) {
     return ra == 0 ? 0u : s.gpr[ra];
 }
 
+std::uint32_t unsigned_immediate(const Instruction& instruction) {
+    return static_cast<std::uint16_t>(instruction.immediate);
+}
+
 } // namespace
 
 void Interpreter::step(CpuState& state) const {
@@ -44,8 +48,16 @@ void Interpreter::step(CpuState& state) const {
                                     (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16);
         break;
     case Op::OrImmediate:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] |
-                                   static_cast<std::uint16_t>(instruction.immediate);
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] | unsigned_immediate(instruction);
+        break;
+    case Op::OrImmediateShifted:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] | (unsigned_immediate(instruction) << 16);
+        break;
+    case Op::XorImmediate:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ unsigned_immediate(instruction);
+        break;
+    case Op::XorImmediateShifted:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ (unsigned_immediate(instruction) << 16);
         break;
     case Op::LoadWordZero: {
         const auto address = base_register(state, instruction.ra) +
