@@ -49,6 +49,13 @@ int main() {
     assert(loaded.image.size()==0x2000);
     assert(loaded.image[0x1000]==0x7f);
 
+    auto short_image=bytes;
+    short_image.resize(0x100+0x1100);
+    const auto zero_filled=nr360::load_xex2_uncompressed_image(short_image);
+    assert(zero_filled.image.size()==0x2000);
+    assert(zero_filled.image[0x1000]==0x7f);
+    assert(zero_filled.image[0x1fff]==0);
+
     auto encrypted=bytes;
     encrypted[0x45]=0; encrypted[0x46]=0; encrypted[0x47]=1;
     bool rejected=false;
