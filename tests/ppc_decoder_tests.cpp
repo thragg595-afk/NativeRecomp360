@@ -127,6 +127,10 @@ int main() {
     const auto cntlzw = nr360::decode_ppc(x_form(21, 22, 0, 26));
     assert(cntlzw.op == nr360::Op::CountLeadingZerosWord && cntlzw.rt == 21 && cntlzw.ra == 22);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 124)).op == nr360::Op::NorRegister);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 284)).op == nr360::Op::EquivalenceRegister);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 476)).op == nr360::Op::NandRegister);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 284) | 1u).record);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 476) | 1u).record);
 
     const auto bc = nr360::decode_ppc((16u << 26) | (12u << 21) | (2u << 16) | 0xfffcu);
     assert(bc.op == nr360::Op::BranchConditional);
