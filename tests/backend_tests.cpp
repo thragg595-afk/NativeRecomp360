@@ -23,7 +23,7 @@ int main() {
     addi.rt = 0; addi.ra = 0; addi.immediate = -1;
     assert(emit_arm64(addi) ==
         "    mov w9, wzr\n"
-        "    mov w10, #-1\n"
+        "    ldr w10, =-1\n"
         "    add w11, w9, w10\n"
         "    str w11, [x19, #0]\n");
 
@@ -34,7 +34,7 @@ int main() {
     assert(emit_arm64(rotate) ==
         "    ldr w9, [x19, #12]\n"
         "    ror w10, w9, #24\n"
-        "    mov w12, #4294967040\n"
+        "    ldr w12, =4294967040\n"
         "    and w11, w10, w12\n"
         "    str w11, [x19, #16]\n");
 
@@ -57,7 +57,7 @@ int main() {
     mulli.rt = 6; mulli.ra = 7; mulli.immediate = -3;
     assert(emit_arm64(mulli) ==
         "    ldr w9, [x19, #28]\n"
-        "    mov w10, #-3\n"
+        "    ldr w10, =-3\n"
         "    mul w11, w9, w10\n"
         "    str w11, [x19, #24]\n");
 
@@ -91,7 +91,7 @@ int main() {
     cmpwi.ra = 6; cmpwi.crfd = 2; cmpwi.immediate = -5;
     assert(emit_arm64(cmpwi) ==
         "    ldr w9, [x19, #24]\n"
-        "    mov w10, #-5\n"
+        "    ldr w10, =-5\n"
         "    cmp w9, w10\n"
         "    cset w11, lt\n"
         "    cset w14, gt\n"
@@ -112,7 +112,7 @@ int main() {
     cmplwi.op = Op::CompareLogicalImmediate;
     cmplwi.ra = 3; cmplwi.crfd = 0; cmplwi.immediate = -1;
     const auto unsigned_compare = emit_arm64(cmplwi);
-    assert(unsigned_compare.find("mov w10, #65535\n") != std::string::npos);
+    assert(unsigned_compare.find("ldr w10, =65535\n") != std::string::npos);
     assert(unsigned_compare.find("cset w11, lo\n") != std::string::npos);
     assert(unsigned_compare.find("cset w14, hi\n") != std::string::npos);
     assert(unsigned_compare.find("bfi w12, w11, #28, #4\n") != std::string::npos);
@@ -132,7 +132,7 @@ int main() {
     lwz.rt = 5; lwz.ra = 6; lwz.immediate = -16;
     assert(emit_arm64(lwz) ==
         "    ldr w9, [x19, #24]\n"
-        "    mov w10, #-16\n"
+        "    ldr w10, =-16\n"
         "    add w12, w9, w10\n"
         "    ldr w11, [x22, w12, uxtw]\n"
         "    str w11, [x19, #20]\n");
@@ -142,7 +142,7 @@ int main() {
     stw.rt = 7; stw.ra = 0; stw.immediate = 32;
     assert(emit_arm64(stw) ==
         "    mov w9, wzr\n"
-        "    mov w10, #32\n"
+        "    ldr w10, =32\n"
         "    add w12, w9, w10\n"
         "    ldr w11, [x19, #28]\n"
         "    str w11, [x22, w12, uxtw]\n");
@@ -156,9 +156,9 @@ int main() {
     block_addi.op = Op::AddImmediate;
     block_addi.rt = 1; block_addi.ra = 0; block_addi.immediate = 7;
     const auto branch_block = emit_arm64_block({branch, block_addi, block_addi}, 0x1000);
-    assert(branch_block.find(".Lnr360_guest_00001000:\\n") != std::string::npos);
-    assert(branch_block.find("ldr w9, =4100\\n    str w9, [x23]\\n") != std::string::npos);
-    assert(branch_block.find("b .Lnr360_guest_00001008\\n") != std::string::npos);
+    assert(branch_block.find(".Lnr360_guest_00001000:\n") != std::string::npos);
+    assert(branch_block.find("ldr w9, =4100\n    str w9, [x23]\n") != std::string::npos);
+    assert(branch_block.find("b .Lnr360_guest_00001008\n") != std::string::npos);
 
     Instruction bc{};
     bc.op = Op::BranchConditional;
@@ -167,20 +167,20 @@ int main() {
     bc.condition_bit = 2;
     bc.link = true;
     const auto conditional_block = emit_arm64_block({bc, block_addi, block_addi}, 0x2000);
-    assert(conditional_block.find("ldr w9, [x24]\\n    sub w9, w9, #1\\n") != std::string::npos);
-    assert(conditional_block.find("cbz w9, .Lnr360_bc_skip_0\\n") != std::string::npos);
-    assert(conditional_block.find("ubfx w10, w9, #29, #1\\n") != std::string::npos);
-    assert(conditional_block.find("cbnz w10, .Lnr360_bc_skip_0\\n") != std::string::npos);
-    assert(conditional_block.find("b .Lnr360_guest_00002008\\n") != std::string::npos);
+    assert(conditional_block.find("ldr w9, [x24]\n    sub w9, w9, #1\n") != std::string::npos);
+    assert(conditional_block.find("cbz w9, .Lnr360_bc_skip_0\n") != std::string::npos);
+    assert(conditional_block.find("ubfx w10, w9, #29, #1\n") != std::string::npos);
+    assert(conditional_block.find("cbnz w10, .Lnr360_bc_skip_0\n") != std::string::npos);
+    assert(conditional_block.find("b .Lnr360_guest_00002008\n") != std::string::npos);
 
     const auto external_branch = emit_arm64_block({branch}, 0x3000);
-    assert(external_branch.find(".globl nr360_guest_00003008\\n") != std::string::npos);
-    assert(external_branch.find("b nr360_guest_00003008\\n") != std::string::npos);
+    assert(external_branch.find(".globl nr360_guest_00003008\n") != std::string::npos);
+    assert(external_branch.find("b nr360_guest_00003008\n") != std::string::npos);
 
     bc.branch_target = 0x40;
     const auto external_bc = emit_arm64_block({bc}, 0x4000);
-    assert(external_bc.find(".globl nr360_guest_00004040\\n") != std::string::npos);
-    assert(external_bc.find("b nr360_guest_00004040\\n") != std::string::npos);
+    assert(external_bc.find(".globl nr360_guest_00004040\n") != std::string::npos);
+    assert(external_bc.find("b nr360_guest_00004040\n") != std::string::npos);
 
     Instruction lbz{};
     lbz.op = Op::LoadByteZero;
