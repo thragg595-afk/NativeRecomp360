@@ -200,6 +200,7 @@ std::string emit_arm64(const Instruction& i) {
         break;
     }
     case Op::Branch:
+    case Op::BranchConditional:
         throw std::runtime_error("ARM64 branch relocation is not implemented");
     case Op::Unsupported:
         throw std::runtime_error("cannot emit unsupported PowerPC instruction");
