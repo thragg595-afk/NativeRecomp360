@@ -1,6 +1,9 @@
 #include "nr360/arm64_emitter.hpp"
 
 #include <sstream>
+#include <iomanip>
+#include <unordered_map>
+#include <vector>
 #include <stdexcept>
 
 namespace nr360 {
