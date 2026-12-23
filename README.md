@@ -5,11 +5,13 @@ Experimental C++20 research prototype for inspecting Xbox 360 disc/container str
 ## Current prototype
 
 - CMake-based C++20 project with automated Ubuntu builds and tests.
-- PowerPC decoder and interpreter for a limited integer subset: `addi`, `addis`, `mulli`, `extsh`, `rlwimi`, `rlwinm`, `ori`, `oris`, `xori`, `xoris`, `lwz`, `stw`, `add`, `subf`, `mullw`, `neg`, `or`, `xor`, `and`, `nor`, and unconditional `b`.
-- Experimental AArch64 assembly-text emitter for selected arithmetic and logical instructions. It emits readable assembly text; it does not yet produce executable machine-code buffers.
-- Bounded XEX2 fixed-header and optional-header-table reader.
-- Read-only XDVDFS volume and recursive directory inspection, plus bounded reads of individual stored files.
-- Synthetic unit tests for decoding, interpretation, ARM64 text emission, XEX header parsing, and XDVDFS structures.
+- A limited 32-bit PowerPC decoder and interpreter, including selected integer arithmetic/logical instructions, byte/halfword/word memory operations, immediate compares, and unconditional/conditional branches.
+- A bounded guest-memory abstraction with big-endian reads/writes and a configured maximum guest-memory capacity of 512 MiB. This is a software address-space limit, not a promise that a host device can allocate that amount.
+- An experimental AArch64 assembly-text emitter for selected instructions, including selected memory operations, compare operations, and branch-block labels/relocations.
+- A POSIX executable-memory allocation/sealing abstraction. This is infrastructure only; it is not a PowerPC JIT compiler.
+- Bounded XEX2 fixed-header and optional-header-table inspection.
+- Read-only XDVDFS volume/directory inspection and bounded reads of individual stored files.
+- Synthetic unit tests for decoding, interpretation, ARM64 text emission, guest memory, executable-memory lifecycle, XEX header parsing, and XDVDFS structures.
 
 ## Build and test
 
@@ -26,16 +28,28 @@ ctest --test-dir build --output-on-failure
 
 This is **not a working Xbox 360 emulator or game recompilation tool**.
 
-### XEX loading
-The XEX reader validates the container's fixed header and optional-header table only. It does not parse a complete executable image, decrypt or decompress protected content, resolve imports, apply relocations, or create a runnable process image.
-
 ### PowerPC and ARM64
-The instruction set is a small subset and is not sufficient to run commercial games. Floating point, VMX128, condition-register behavior, exceptions, full 64-bit semantics, many branches, and numerous common instructions remain unsupported. The ARM64 backend emits assembly text for selected instructions; it does not assemble, allocate, or execute native code. Guest-memory access and branch relocation are not implemented in the ARM64 backend.
+
+The implemented PowerPC instruction set is only a small subset and cannot run commercial games. Floating point, VMX128, broad condition-register semantics, exceptions, full 64-bit semantics, many branches, and numerous common instructions remain unsupported.
+
+The ARM64 backend emits assembly text. It does not yet assemble and link complete guest programs, produce executable machine-code buffers, or execute translated game code. The backend's ABI/register conventions and generated code still require systematic validation against an AArch64 assembler and execution tests on an ARM64 target. Branches to external guest addresses require matching symbols at link time.
+
+### Memory and JIT
+
+GuestMemory is a bounded software memory model; its configured capacity is not equivalent to physical RAM available on an iPhone. The executable-memory component only manages writable/executable memory permissions. It does not translate PowerPC instructions into native code or provide a complete JIT.
+
+### XEX and disc loading
+
+The XEX reader validates the fixed header and optional-header table only. It does not construct a complete executable image, decrypt or decompress protected content, resolve imports, apply relocations, or create a runnable process image.
+
+The XDVDFS reader inspects supported volume/directory structures and reads individual stored files. It is not a complete Xbox 360 disc loader.
 
 ### Xbox 360 runtime
-There is no Xbox kernel/API compatibility implementation, GPU/audio/input runtime, or complete guest-memory and thread model. A future API layer must implement and test individual documented interfaces; unknown imports must fail explicitly rather than pretending to be supported.
 
-### iOS
-There is no iOS application target, IPA packaging, code signing, or on-device runtime. GitHub Actions currently builds and tests the portable C++ prototype only.
+There is no Xbox kernel/API compatibility implementation, GPU/audio/input runtime, scheduler, thread model, or complete process environment. A future API layer must implement and test individual documented interfaces; unknown imports must fail explicitly rather than pretending to be supported.
+
+### iOS and IPA
+
+There is no iOS application target, IPA packaging, code signing, or on-device runtime. GitHub Actions currently builds and tests the portable C++ prototype on Ubuntu. Creating an installable iOS app will require an iOS application layer, an Apple build/signing environment, and a substantially more complete runtime.
 
 Only use game files and development materials you are legally entitled to use. This project does not attempt to bypass disc security or commercial protections.
