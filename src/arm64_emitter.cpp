@@ -367,7 +367,9 @@ std::string emit_arm64(const Instruction& i) {
     }
     case Op::Branch:
     case Op::BranchConditional:
-        throw std::runtime_error("branch emission requires emit_arm64_block");
+    case Op::BranchConditionalToLinkRegister:
+    case Op::BranchConditionalToCountRegister:
+        throw std::runtime_error("branch emission requires emit_arm64_block or a runtime dispatcher");
     case Op::Unsupported:
         throw std::runtime_error("cannot emit unsupported PowerPC instruction");
     }
