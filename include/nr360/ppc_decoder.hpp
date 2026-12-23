@@ -12,7 +12,7 @@ enum class Op {
     OrImmediate, OrImmediateShifted, XorImmediate, XorImmediateShifted,
     LoadWordZero, StoreWord, Add, SubtractFrom, MultiplyLowWord, Negate,
     ExtendSignHalfword, ExtendSignByte, CountLeadingZerosWord,
-    OrRegister, XorRegister, AndRegister, NorRegister, Branch, Unsupported
+    OrRegister, XorRegister, AndRegister, NorRegister, Branch, BranchConditional, Unsupported
 };
 
 struct Instruction {
@@ -26,6 +26,8 @@ struct Instruction {
     std::uint8_t mask_begin{};
     std::uint8_t mask_end{};
     std::uint32_t branch_target{};
+    std::uint8_t branch_options{};
+    std::uint8_t condition_bit{};
     bool absolute{};
     bool link{};
     std::uint32_t raw{};
