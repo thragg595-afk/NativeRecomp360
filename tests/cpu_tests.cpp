@@ -4,6 +4,10 @@
 #include <cstdint>
 #include <vector>
 
+static std::uint32_t m_form(unsigned rs, unsigned ra, unsigned sh, unsigned mb, unsigned me) {
+    return (21u << 26) | (rs << 21) | (ra << 16) | (sh << 11) | (mb << 6) | (me << 1);
+}
+
 static std::uint32_t x_form(unsigned rt, unsigned ra, unsigned rb, unsigned xo) {
     return (31u << 26) | (rt << 21) | (ra << 16) | (rb << 11) | (xo << 1);
 }
@@ -16,7 +20,8 @@ int main() {
         (7u << 26) | (10u << 21) | (9u << 16) | 2u,
         x_form(11, 10, 3, 235),
         x_form(12, 11, 0, 104),
-        x_form(13, 10, 3, 124)
+        x_form(13, 10, 3, 124),
+        0x3c601234u, 0x60635678u, m_form(3, 14, 8, 0, 23)
     };
     for (unsigned i = 0; i < sizeof(program) / sizeof(program[0]); ++i) {
         const auto w = program[i];
@@ -42,5 +47,7 @@ int main() {
     assert(state.gpr[11] == 0x0001094a);
     assert(state.gpr[12] == 0xfffef6b6);
     assert(state.gpr[13] == 0xffffda18);
+    assert(state.gpr[3] == 0x12345678);
+    assert(state.gpr[14] == 0x34567800);
     assert(state.pc == sizeof(program) * 4);
 }
