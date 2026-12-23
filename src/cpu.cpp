@@ -113,6 +113,10 @@ void Interpreter::step(CpuState& state) const {
         state.gpr[instruction.ra] = static_cast<std::uint32_t>(
             static_cast<std::int32_t>(static_cast<std::int16_t>(state.gpr[instruction.rt] & 0xffffu)));
         break;
+    case Op::ExtendSignByte:
+        state.gpr[instruction.ra] = static_cast<std::uint32_t>(
+            static_cast<std::int32_t>(static_cast<std::int8_t>(state.gpr[instruction.rt] & 0xffu)));
+        break;
     case Op::OrRegister:
         state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb];
         break;
