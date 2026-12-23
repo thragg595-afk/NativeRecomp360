@@ -124,6 +124,11 @@ std::string emit_arm64(const Instruction& i) {
         out << "    sxth w11, w9\n";
         store_gpr(out, i.ra, "w11");
         break;
+    case Op::ExtendSignByte:
+        load_gpr(out, i.rt, "w9");
+        out << "    sxtb w11, w9\n";
+        store_gpr(out, i.ra, "w11");
+        break;
     case Op::OrRegister:
         load_gpr(out, i.rt, "w9");
         load_gpr(out, i.rb, "w10");
