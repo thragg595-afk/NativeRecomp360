@@ -184,6 +184,29 @@ int main() {
     }
     assert(shift_record_unsupported);
 
+    // Compare instructions update the selected CR field; andi. updates CR0.
+    const auto cr_updates = compiler.compile_block({
+        (11u << 26) | (3u << 23) | (4u << 16) | 0xfffeu, // cmpwi cr3,r4,-2
+        (10u << 26) | (2u << 23) | (5u << 16) | 0x8001u, // cmplwi cr2,r5,0x8001
+        (31u << 26) | (1u << 23) | (6u << 16) | (7u << 11) | (0u << 1), // cmpw cr1,r6,r7
+        (31u << 26) | (4u << 23) | (8u << 16) | (9u << 11) | (32u << 1), // cmplw cr4,r8,r9
+        (28u << 26) | (10u << 21) | (11u << 16) | 0x00ffu // andi. r11,r10,0xff
+    }, 0x3fA0);
+    assert(cr_updates.size() % 4u == 0);
+    const auto cr_store = 0xb9000000u |
+        ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 12u;
+    assert(word_at(cr_updates, cr_updates.size() / 4u - 1u) == cr_store);
+    assert(word_at(cr_updates, 0) == 0xb9401269u); // cmpwi loads r4
+    assert(word_at(cr_updates, 1) == 0x529fffcau); // sign-extended -2
+    assert(word_at(cr_updates, 2) == 0x72bffffau);
+    assert(word_at(cr_updates, 3) == 0x6b0a013fu); // cmp w9,w10
+
+    const auto logical_record = compiler.compile_block({
+        (28u << 26) | (3u << 21) | (4u << 16) | 0x00ffu // andi. r4,r3,0xff
+    }, 0x3fe0);
+    assert(logical_record.size() > 5u * 4u);
+    assert(word_at(logical_record, 4) == 0xb900126bu); // store result in r4
+
     // LR/CTR moves access the special-register fields through x20, the
     // CpuState pointer supplied by the dynamic-recompiler calling convention.
     const auto special_registers = compiler.compile_block({
