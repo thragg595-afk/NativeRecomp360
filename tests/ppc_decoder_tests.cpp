@@ -154,6 +154,13 @@ int main() {
     assert(cmpli.crfd == 3 && cmpli.ra == 9);
     assert(static_cast<std::uint16_t>(cmpli.immediate) == 0xfffeu);
 
+    const auto cmpw = nr360::decode_ppc(x_form(3, 4, 5, 0));
+    const auto cmplw = nr360::decode_ppc(x_form(6, 7, 8, 32));
+    assert(cmpw.op == nr360::Op::CompareRegister && cmpw.crfd == 0 &&
+           cmpw.ra == 4 && cmpw.rb == 5);
+    assert(cmplw.op == nr360::Op::CompareLogicalRegister && cmplw.crfd == 0 &&
+           cmplw.ra == 7 && cmplw.rb == 8);
+
     const auto bclr = nr360::decode_ppc(x_form(16, 20, 0, 16));
     assert(bclr.op == nr360::Op::BranchConditionalToLinkRegister);
     assert(bclr.branch_options == 16 && bclr.condition_bit == 20);
