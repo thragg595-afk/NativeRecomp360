@@ -102,6 +102,25 @@ int main() {
     assert(word_at(rotate, 4) == 0x0a0c014bu); // and w11,w10,w12
     assert(word_at(rotate, 7) == 0x1389782au); // extr w10,w9,w9,#30 (ROR 2)
 
+    const auto rotate_register = compiler.compile_block({
+        (23u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
+            (28u << 6) | (3u << 1) // rlwnm r4,r3,r5,28,3
+    }, 0x3e80);
+    assert(rotate_register.size() == 8u * 4u);
+    assert(word_at(rotate_register, 2) == 0x4b0a03ecu); // sub w12,wzr,w10
+    assert(word_at(rotate_register, 3) == 0x1acc2d2bu); // rorv w11,w9,w12
+
+    bool rotate_register_record_unsupported = false;
+    try {
+        (void)compiler.compile_block({
+            (23u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
+                (28u << 6) | (3u << 1) | 1u
+        }, 0x3ec0);
+    } catch (const std::runtime_error&) {
+        rotate_register_record_unsupported = true;
+    }
+    assert(rotate_register_record_unsupported);
+
     bool rotate_record_unsupported = false;
     try {
         (void)compiler.compile_block({
