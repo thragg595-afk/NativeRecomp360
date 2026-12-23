@@ -207,6 +207,18 @@ int main() {
     assert(logical_record.size() > 5u * 4u);
     assert(word_at(logical_record, 4) == 0xb900126bu); // store result in r4
 
+    // mfcr reads the whole CR and mtcrf replaces only selected CR fields.
+    const auto cr_transfers = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (19u << 1), // mfcr r3
+        (31u << 26) | (4u << 21) | (0x80u << 12) | (144u << 1) // mtcrf 0x80,r4
+    }, 0x3fB0);
+    assert(cr_transfers.size() == 14u * 4u);
+    assert(word_at(cr_transfers, 0) ==
+           (0xb9400000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 9u));
+    assert(word_at(cr_transfers, 1) == 0xb9000e69u);
+    assert(word_at(cr_transfers, 13) ==
+           (0xb9000000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 10u));
+
     // LR/CTR moves access the special-register fields through x20, the
     // CpuState pointer supplied by the dynamic-recompiler calling convention.
     const auto special_registers = compiler.compile_block({
