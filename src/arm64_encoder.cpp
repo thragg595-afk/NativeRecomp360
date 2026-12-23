@@ -144,6 +144,11 @@ void Arm64Encoder::movz_w(unsigned rd, std::uint16_t immediate, unsigned shift) 
          (static_cast<std::uint32_t>(immediate) << 5) | rd);
 }
 
+void Arm64Encoder::mov_x(unsigned rd, unsigned rn) {
+    check_register(rd); check_register(rn);
+    emit(0xaa0003e0u | (rn << 16) | rd); // ORR Xd, XZR, Xn
+}
+
 void Arm64Encoder::movz_x(unsigned rd, std::uint16_t immediate, unsigned shift) {
     check_register(rd);
     if (shift != 0 && shift != 16 && shift != 32 && shift != 48)
