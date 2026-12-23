@@ -98,6 +98,22 @@ void Arm64Encoder::rorv_w(unsigned rd, unsigned rn, unsigned rm) {
     emit(0x1ac02c00u | (rm << 16) | (rn << 5) | rd);
 }
 
+void Arm64Encoder::lslv_w(unsigned rd, unsigned rn, unsigned rm) {
+    check_register(rd); check_register(rn); check_register(rm);
+    emit(0x1ac02000u | (rm << 16) | (rn << 5) | rd);
+}
+
+void Arm64Encoder::lsrv_w(unsigned rd, unsigned rn, unsigned rm) {
+    check_register(rd); check_register(rn); check_register(rm);
+    emit(0x1ac02400u | (rm << 16) | (rn << 5) | rd);
+}
+
+void Arm64Encoder::csel_w(unsigned rd, unsigned rn, unsigned rm, unsigned condition) {
+    check_register(rd); check_register(rn); check_register(rm);
+    if (condition > 15) throw std::invalid_argument("invalid AArch64 condition code");
+    emit(0x1a800000u | (rm << 16) | (condition << 12) | (rn << 5) | rd);
+}
+
 void Arm64Encoder::movz_w(unsigned rd, std::uint16_t immediate, unsigned shift) {
     check_register(rd);
     if (shift != 0 && shift != 16)
