@@ -535,4 +535,65 @@ int main() {
     assert(subfo_state.gpr[3] == 0x7fffffffu);
     assert((subfo_state.xer & (1u << 30)) != 0u);
     assert((subfo_state.xer & (1u << 31)) != 0u);
+
+    // The interpreter executes the rotate-register, shift and remaining
+    // logical X-form families, including their Rc updates.
+    std::vector<std::uint8_t> extended_integer_memory(8u * 4u);
+    const std::uint32_t extended_integer_program[] = {
+        (20u << 26) | (3u << 21) | (4u << 16) | (4u << 11) |
+            (28u << 6) | (3u << 1) | 1u, // rlwimi.
+        (23u << 26) | (3u << 21) | (5u << 16) | (6u << 11) |
+            (0u << 6) | (31u << 1) | 1u, // rlwnm.
+        x_form(3, 7, 8, 24) | 1u,  // slw.
+        x_form(3, 9, 10, 536) | 1u, // srw.
+        x_form(11, 12, 4, 284) | 1u, // eqv.
+        x_form(11, 13, 4, 476) | 1u, // nand.
+        x_form(11, 14, 4, 60) | 1u,  // andc.
+        x_form(11, 15, 4, 412) | 1u  // orc.
+    };
+    for (unsigned i = 0; i < 8; ++i) {
+        const auto w = extended_integer_program[i];
+        extended_integer_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        extended_integer_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        extended_integer_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        extended_integer_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState extended_integer_state{};
+    extended_integer_state.gpr[3] = 0x12345678u;
+    extended_integer_state.gpr[4] = 0xaaaaaaaau;
+    extended_integer_state.gpr[5] = 0u;
+    extended_integer_state.gpr[6] = 4u;
+    extended_integer_state.gpr[7] = 1u;
+    extended_integer_state.gpr[8] = 31u;
+    extended_integer_state.gpr[9] = 0xffffffffu;
+    extended_integer_state.gpr[10] = 32u;
+    extended_integer_state.gpr[11] = 0x0f0f00ffu;
+    extended_integer_state.gpr[12] = 0x33333333u;
+    extended_integer_state.gpr[13] = 0x33333333u;
+    extended_integer_state.gpr[14] = 0x33333333u;
+    extended_integer_state.gpr[15] = 0x33333333u;
+    extended_integer_state.xer = 1u << 31;
+    nr360::Interpreter extended_integer_interpreter(extended_integer_memory);
+    extended_integer_interpreter.step(extended_integer_state);
+    assert(extended_integer_state.gpr[4] == 0x2aaaaaa1u);
+    assert((extended_integer_state.cr >> 28) == 5u); // GT | SO
+    extended_integer_interpreter.step(extended_integer_state);
+    assert(extended_integer_state.gpr[5] == 0x23456781u);
+    extended_integer_interpreter.step(extended_integer_state);
+    assert(extended_integer_state.gpr[7] == 0x80000000u);
+    extended_integer_interpreter.step(extended_integer_state);
+    assert(extended_integer_state.gpr[9] == 0u);
+    assert((extended_integer_state.cr >> 28) == 3u); // EQ | SO
+    extended_integer_interpreter.step(extended_integer_state);
+    assert(extended_integer_state.gpr[12] == ~(0x0f0f00ffu ^ 0x33333333u));
+    extended_integer_interpreter.step(extended_integer_state);
+    assert(extended_integer_state.gpr[13] == ~(0x0f0f00ffu & 0x33333333u));
+    extended_integer_interpreter.step(extended_integer_state);
+    assert(extended_integer_state.gpr[14] == (0x0f0f00ffu & ~0x33333333u));
+    extended_integer_interpreter.step(extended_integer_state);
+    assert(extended_integer_state.gpr[15] == (0x0f0f00ffu | ~0x33333333u));
+    assert((extended_integer_state.cr >> 28) ==
+           (((extended_integer_state.gpr[15] == 0u) ? 2u :
+             ((extended_integer_state.gpr[15] & 0x80000000u) ? 8u : 4u)) | 1u));
+
 }
