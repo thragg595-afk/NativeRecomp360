@@ -49,8 +49,8 @@ std::string emit_arm64(const Instruction& i) {
         break;
     case Op::RotateLeftWordImmediateMask:
         load_gpr(out, i.rt, "w9");
-        if (i.shift == 0) out << "    mov w10, w9\\n";
-        else out << "    ror w10, w9, #" << (32u - i.shift) << "\\n";
+        if (i.shift == 0) out << "    mov w10, w9\n";
+        else out << "    ror w10, w9, #" << (32u - i.shift) << "\n";
         out << "    mov w12, #" << [&]() {
             std::uint32_t mask = 0;
             for (unsigned bit = 0; bit < 32; ++bit) {
@@ -60,8 +60,8 @@ std::string emit_arm64(const Instruction& i) {
                 if (included) mask |= (1u << (31u - bit));
             }
             return mask;
-        }() << "\\n"
-            << "    and w11, w10, w12\\n";
+        }() << "\n"
+            << "    and w11, w10, w12\n";
         store_gpr(out, i.ra, "w11");
         break;
     case Op::MultiplyImmediate:
