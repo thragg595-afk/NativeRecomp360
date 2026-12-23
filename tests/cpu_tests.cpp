@@ -520,4 +520,19 @@ int main() {
     assert(carry_overflow_state.gpr[3] == 0x80000000u);
     assert((carry_overflow_state.xer & (1u << 30)) != 0u);
     assert((carry_overflow_state.xer & (1u << 31)) != 0u);
+
+    std::vector<std::uint8_t> subfo_memory(4);
+    const auto subfo = x_form(3, 4, 5, 40 | 512);
+    subfo_memory[0] = static_cast<std::uint8_t>(subfo >> 24);
+    subfo_memory[1] = static_cast<std::uint8_t>(subfo >> 16);
+    subfo_memory[2] = static_cast<std::uint8_t>(subfo >> 8);
+    subfo_memory[3] = static_cast<std::uint8_t>(subfo);
+    nr360::CpuState subfo_state{};
+    subfo_state.gpr[4] = 1u;
+    subfo_state.gpr[5] = 0x80000000u;
+    nr360::Interpreter subfo_interpreter(subfo_memory);
+    subfo_interpreter.step(subfo_state);
+    assert(subfo_state.gpr[3] == 0x7fffffffu);
+    assert((subfo_state.xer & (1u << 30)) != 0u);
+    assert((subfo_state.xer & (1u << 31)) != 0u);
 }
