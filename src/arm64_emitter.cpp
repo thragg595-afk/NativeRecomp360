@@ -185,8 +185,20 @@ std::string emit_arm64(const Instruction& i) {
         break;
     }
     case Op::LoadWordZero:
-    case Op::StoreWord:
-        throw std::runtime_error("ARM64 guest-memory access is not implemented");
+    case Op::StoreWord: {
+        if (i.ra == 0) out << "    mov w9, wzr\\n";
+        else load_gpr(out, i.ra, "w9");
+        out << "    mov w10, #" << i.immediate << "\\n"
+            << "    add w12, w9, w10\\n";
+        if (i.op == Op::LoadWordZero) {
+            out << "    ldr w11, [x22, w12, uxtw]\\n";
+            store_gpr(out, i.rt, "w11");
+        } else {
+            load_gpr(out, i.rt, "w11");
+            out << "    str w11, [x22, w12, uxtw]\\n";
+        }
+        break;
+    }
     case Op::Branch:
         throw std::runtime_error("ARM64 branch relocation is not implemented");
     case Op::Unsupported:
