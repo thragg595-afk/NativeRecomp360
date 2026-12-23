@@ -81,3 +81,8 @@ add_executable(jit_memory_tests tests/jit_memory_tests.cpp)
 target_link_libraries(jit_memory_tests PRIVATE recomp_core)
 target_compile_options(jit_memory_tests PRIVATE -UNDEBUG)
 add_test(NAME jit_memory_tests COMMAND jit_memory_tests)
+
+add_executable(xex_tests tests/xex_tests.cpp)
+target_link_libraries(xex_tests PRIVATE recomp_core)
+target_compile_options(xex_tests PRIVATE -UNDEBUG)
+add_test(NAME xex_tests COMMAND xex_tests)
