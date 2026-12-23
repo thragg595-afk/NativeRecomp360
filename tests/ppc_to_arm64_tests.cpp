@@ -275,6 +275,22 @@ int main() {
     }, 0x3fbc);
     assert(xer_register_carry_oe.size() > 2u * 25u * 4u);
 
+    // addeo and subfeo lower both carry and signed-overflow status updates.
+    const auto xer_extended_carry_oe = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
+            (138u << 1) | (1u << 10), // addeo r3,r4,r5
+        (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) |
+            (136u << 1) | (1u << 10) // subfeo r6,r7,r8
+    }, 0x3fc4);
+    bool extended_oe_xer_load = false;
+    bool extended_oe_xer_store = false;
+    for (std::size_t n = 0; n < xer_extended_carry_oe.size() / 4u; ++n) {
+        extended_oe_xer_load |= word_at(xer_extended_carry_oe, n) == xer_load;
+        extended_oe_xer_store |= word_at(xer_extended_carry_oe, n) == xer_store;
+    }
+    assert(extended_oe_xer_load && extended_oe_xer_store);
+    assert(xer_extended_carry_oe.size() > 2u * 30u * 4u);
+
     // addo updates XER[OV] and sticky XER[SO] in the native translation.
     const auto add_overflow_native = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (778u << 1) | 1u
