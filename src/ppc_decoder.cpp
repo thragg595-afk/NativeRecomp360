@@ -143,6 +143,8 @@ Instruction decode_ppc(std::uint32_t word) {
         case 316: out.op = Op::XorRegister; break;
         case 28: out.op = Op::AndRegister; break;
         case 124: out.op = Op::NorRegister; break;
+        case 284: out.op = Op::EquivalenceRegister; break;
+        case 476: out.op = Op::NandRegister; break;
         default: out.op = Op::Unsupported; break;
         }
         if (out.op == Op::BranchConditionalToLinkRegister ||
@@ -152,6 +154,7 @@ Instruction decode_ppc(std::uint32_t word) {
         case Op::Add: case Op::AddZeroExtended: case Op::AddMinusOneExtended: case Op::SubtractFrom: case Op::MultiplyLowWord: case Op::Negate:
         case Op::ExtendSignHalfword: case Op::ExtendSignByte: case Op::CountLeadingZerosWord:
         case Op::OrRegister: case Op::XorRegister: case Op::AndRegister: case Op::NorRegister:
+        case Op::EquivalenceRegister: case Op::NandRegister:
             out.record = (word & 1u) != 0;
             break;
         default: break;
@@ -220,6 +223,8 @@ std::string describe(const Instruction& i) {
     case Op::OrRegister: s << "or r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::XorRegister: s << "xor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::AndRegister: s << "and r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::EquivalenceRegister: s << "eqv r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::NandRegister: s << "nand r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::NorRegister: s << "nor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::Branch: s << "b " << i.branch_target << (i.absolute ? " (absolute)" : "") << (i.link ? " (link)" : ""); break;
     case Op::BranchConditional: s << "bc " << unsigned(i.branch_options) << ", " << unsigned(i.condition_bit) << ", " << i.branch_target; break;
