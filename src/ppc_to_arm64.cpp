@@ -788,6 +788,15 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
         out.patch_b(branch_index, static_cast<std::int32_t>(byte_delta));
     }
 
+    // A normal fallthrough (including a conditional branch not taken) must
+    // expose the next guest instruction to the dispatcher. Indirect exits
+    // branch past this store after writing their own destination to CpuState::pc.
+    const auto fallthrough_pc = static_cast<std::uint32_t>(
+        static_cast<std::uint64_t>(guest_start_address) +
+        static_cast<std::uint64_t>(ppc_words.size()) * 4u);
+    emit_u32(out, 9, fallthrough_pc);
+    store_cpu_field(out, offsetof(CpuState, pc), 9);
+
     // Indirect branches leave the current translated block with CpuState::pc
     // set to the guest destination. The dispatcher can then resolve that PC.
     for (const auto branch_index : block_exits) {
