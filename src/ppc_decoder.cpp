@@ -105,8 +105,16 @@ Instruction decode_ppc(std::uint32_t word) {
             else if (spr == 9) out.op = Op::MoveToCountRegister;
             break;
         }
-        case 16: out.op = Op::BranchConditionalToLinkRegister; break; // bclr
-        case 528: out.op = Op::BranchConditionalToCountRegister; break; // bcctr
+        case 16: // bclr
+            out.op = Op::BranchConditionalToLinkRegister;
+            out.branch_options = static_cast<std::uint8_t>((word >> 21) & 0x1fu);
+            out.condition_bit = static_cast<std::uint8_t>((word >> 16) & 0x1fu);
+            break;
+        case 528: // bcctr
+            out.op = Op::BranchConditionalToCountRegister;
+            out.branch_options = static_cast<std::uint8_t>((word >> 21) & 0x1fu);
+            out.condition_bit = static_cast<std::uint8_t>((word >> 16) & 0x1fu);
+            break;
         case 87: out.op = Op::LoadByteZeroIndexed; break;   // lbzx
         case 279: out.op = Op::LoadHalfwordZeroIndexed; break; // lhzx
         case 343: out.op = Op::LoadHalfwordAlgebraicIndexed; break; // lhax
