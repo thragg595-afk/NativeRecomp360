@@ -188,10 +188,17 @@ int main() {
         (31u << 26) | (21u << 21) | (22u << 16) | (23u << 11) | (124u << 1) | 1u  // nor.
     }, 0x3f84);
     bool saw_record_cr_store = false;
-    for (std::size_t n = 0; n < logical_record_families.size() / 4u; ++n)
-        saw_record_cr_store |= word_at(logical_record_families, n) ==
+    bool saw_signed_lt_condition = false;
+    bool saw_signed_gt_condition = false;
+    for (std::size_t n = 0; n < logical_record_families.size() / 4u; ++n) {
+        const auto word = word_at(logical_record_families, n);
+        saw_record_cr_store |= word ==
             (0xb9000000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 12u);
+        saw_signed_lt_condition |= word == 0x1a9fa7e9u; // cset w9, LT
+        saw_signed_gt_condition |= word == 0x1a9fd7eau; // cset w10, GT
+    }
     assert(saw_record_cr_store);
+    assert(saw_signed_lt_condition && saw_signed_gt_condition);
 
     const auto shifts = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (24u << 1), // slw r4,r3,r5
