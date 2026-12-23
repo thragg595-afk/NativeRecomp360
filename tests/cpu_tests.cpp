@@ -134,6 +134,7 @@ int main() {
     mapped_memory.write8(0x1090, 0xabu);
     mapped_memory.write16(0x1092, 0xcdefu);
     mapped_state.pc = 0x1010;
+    mapped_state.gpr[3] = 0x1090; // point loads/stores at the byte/halfword test data
     mapped_interpreter.step(mapped_state);
     mapped_interpreter.step(mapped_state);
     mapped_interpreter.step(mapped_state);
