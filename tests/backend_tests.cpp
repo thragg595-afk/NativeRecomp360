@@ -69,6 +69,14 @@ int main() {
         "    sxth w11, w9\n"
         "    str w11, [x19, #72]\n");
 
+    Instruction extsb{};
+    extsb.op = Op::ExtendSignByte;
+    extsb.rt = 19; extsb.ra = 20;
+    assert(emit_arm64(extsb) ==
+        "    ldr w9, [x19, #76]\n"
+        "    sxtb w11, w9\n"
+        "    str w11, [x19, #80]\n");
+
     Instruction nor{};
     nor.op = Op::NorRegister;
     nor.rt = 2; nor.ra = 3; nor.rb = 4;
