@@ -115,6 +115,25 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         store_gpr(out, i.rt, 11);
         return;
     }
+    case Op::ShiftLeftWord:
+    case Op::ShiftRightWord: {
+        if (i.record)
+            throw std::runtime_error("record-form PowerPC shift requires CR0 update");
+        // PPC X-form shifts use RS as the source, RA as the destination,
+        // and the low six bits of RB as the shift count.
+        load_gpr(out, i.rt, 9);
+        load_gpr(out, i.rb, 10);
+        if (i.op == Op::ShiftLeftWord) out.lslv_w(11, 9, 10);
+        else out.lsrv_w(11, 9, 10);
+        // AArch64 variable shifts use only five count bits. PPC returns zero
+        // for counts 32..63, so select WZR when count bit 5 is set.
+        emit_u32(out, 13, 32u);
+        out.and_w(12, 10, 13);
+        out.cmp_w(12, 31);
+        out.csel_w(11, 11, 31, 0); // EQ: shifted value if bit 5 is clear, else zero
+        store_gpr(out, i.ra, 11);
+        return;
+    }
     case Op::OrRegister:
     case Op::XorRegister:
     case Op::AndRegister:
