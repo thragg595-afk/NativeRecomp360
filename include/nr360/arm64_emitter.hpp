@@ -13,7 +13,7 @@ namespace nr360 {
 std::string emit_arm64(const Instruction& instruction);
 
 // Emits a contiguous PPC block. Branch targets must resolve to an instruction
-// in this block or its one-past-the-end address; assembler labels provide fixups.
+// in this block or an external guest-address symbol; assembler/linker fixups resolve branches.
 std::string emit_arm64_block(const std::vector<Instruction>& instructions,
                              std::uint32_t guest_start_address);
 
