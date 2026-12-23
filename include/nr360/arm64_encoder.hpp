@@ -25,6 +25,7 @@ public:
     void lslv_w(unsigned rd, unsigned rn, unsigned rm);
     void lsrv_w(unsigned rd, unsigned rn, unsigned rm);
     void csel_w(unsigned rd, unsigned rn, unsigned rm, unsigned condition);
+    void cset_w(unsigned rd, unsigned condition);
     void movz_w(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
     void movk_w(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
     void cmp_w(unsigned rn, unsigned rm);
