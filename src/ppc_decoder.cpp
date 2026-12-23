@@ -8,16 +8,20 @@ Instruction decode_ppc(std::uint32_t word) {
     Instruction out{};
     out.raw = word;
     const auto opcode = static_cast<std::uint8_t>(word >> 26);
+    out.rt = static_cast<std::uint8_t>((word >> 21) & 0x1f);
+    out.ra = static_cast<std::uint8_t>((word >> 16) & 0x1f);
+    out.rb = static_cast<std::uint8_t>((word >> 11) & 0x1f);
 
     switch (opcode) {
     case 14: // addi
     case 15: // addis
     case 24: // ori
+    case 32: // lwz
+    case 36: // stw
         out.op = opcode == 14 ? Op::AddImmediate
                 : opcode == 15 ? Op::AddImmediateShifted
-                               : Op::OrImmediate;
-        out.rt = static_cast<std::uint8_t>((word >> 21) & 0x1f);
-        out.ra = static_cast<std::uint8_t>((word >> 16) & 0x1f);
+                : opcode == 24 ? Op::OrImmediate
+                : opcode == 32 ? Op::LoadWordZero : Op::StoreWord;
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
         break;
     case 18: { // b
@@ -28,6 +32,18 @@ Instruction decode_ppc(std::uint32_t word) {
         out.branch_target = static_cast<std::uint32_t>(displacement);
         out.absolute = (word & 2u) != 0;
         out.link = (word & 1u) != 0;
+        break;
+    }
+    case 31: {
+        const auto xo = static_cast<std::uint16_t>((word >> 1) & 0x3ff);
+        switch (xo) {
+        case 266: out.op = Op::Add; break;
+        case 40:  out.op = Op::SubtractFrom; break;
+        case 444: out.op = Op::OrRegister; break;
+        case 316: out.op = Op::XorRegister; break;
+        case 28:  out.op = Op::AndRegister; break;
+        default: out.op = Op::Unsupported; break;
+        }
         break;
     }
     default:
@@ -41,24 +57,29 @@ std::string describe(const Instruction& i) {
     std::ostringstream s;
     switch (i.op) {
     case Op::AddImmediate:
-        s << "addi r" << unsigned(i.rt) << ", r" << unsigned(i.ra)
-          << ", " << i.immediate;
-        break;
+        s << "addi r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::AddImmediateShifted:
-        s << "addis r" << unsigned(i.rt) << ", r" << unsigned(i.ra)
-          << ", " << i.immediate;
-        break;
+        s << "addis r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::OrImmediate:
-        s << "ori r" << unsigned(i.rt) << ", r" << unsigned(i.ra)
-          << ", " << static_cast<std::uint16_t>(i.immediate);
-        break;
+        s << "ori r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::LoadWordZero:
+        s << "lwz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::StoreWord:
+        s << "stw r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::Add:
+        s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::SubtractFrom:
+        s << "subf r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::OrRegister:
+        s << "or r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::XorRegister:
+        s << "xor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::AndRegister:
+        s << "and r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::Branch:
-        s << "b " << i.branch_target << (i.absolute ? " (absolute)" : "")
-          << (i.link ? " (link)" : "");
-        break;
+        s << "b " << i.branch_target << (i.absolute ? " (absolute)" : "") << (i.link ? " (link)" : ""); break;
     case Op::Unsupported:
-        s << "unsupported 0x" << std::hex << i.raw;
-        break;
+        s << "unsupported 0x" << std::hex << i.raw; break;
     }
     return s.str();
 }
