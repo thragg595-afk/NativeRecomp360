@@ -109,6 +109,10 @@ void Interpreter::step(CpuState& state) const {
     case Op::Negate:
         state.gpr[instruction.rt] = 0u - state.gpr[instruction.ra];
         break;
+    case Op::ExtendSignHalfword:
+        state.gpr[instruction.ra] = static_cast<std::uint32_t>(
+            static_cast<std::int32_t>(static_cast<std::int16_t>(state.gpr[instruction.rt] & 0xffffu)));
+        break;
     case Op::OrRegister:
         state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb];
         break;
