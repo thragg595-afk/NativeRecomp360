@@ -20,7 +20,7 @@ int main() {
 
     // addi r3, r0, 1: decode -> translate -> ARM64 machine bytes.
     const auto addi = compiler.compile_block({0x38600001u}, 0x1000);
-    assert(addi.size() == 5u * 4u);
+    assert(addi.size() == 8u * 4u);
     assert(word_at(addi, 0) == 0x52800009u); // movz w9, #0
     assert(word_at(addi, 3) == 0x0b0a012bu); // add w11, w9, w10
     assert(word_at(addi, 4) == 0xb9000e6bu); // str w11, [x19, #12]
@@ -29,14 +29,14 @@ int main() {
     // the corresponding native instruction index, not guest byte offset.
     const auto loop = compiler.compile_block(
         {0x38600001u, 0x4bfffffcu}, 0x2000);
-    assert(loop.size() == 6u * 4u);
+    assert(loop.size() == 9u * 4u);
     assert(word_at(loop, 5) == 0x17fffffbu); // b -20 bytes
 
     // Register arithmetic and immediate logical instructions use the same
     // guest GPR storage convention.
     const auto arithmetic = compiler.compile_block(
         {0x7c642a14u, 0x60641234u}, 0x3000); // add r3,r4,r5; ori r4,r3,0x1234
-    assert(arithmetic.size() == 9u * 4u);
+    assert(arithmetic.size() == 12u * 4u);
     assert(word_at(arithmetic, 0) == 0xb9401269u); // ldr w9, [x19, #16] (r4)
     assert(word_at(arithmetic, 1) == 0xb940166au); // ldr w10, [x19, #20] (r5)
     assert(word_at(arithmetic, 2) == 0x0b0a012bu); // add w11, w9, w10
@@ -52,7 +52,7 @@ int main() {
         0x7c6429d6u, // mullw r3,r4,r5
         0x7c6400d0u  // neg r3,r4
     }, 0x3400);
-    assert(arithmetic_x.size() == 11u * 4u);
+    assert(arithmetic_x.size() == 14u * 4u);
     assert(word_at(arithmetic_x, 0) == 0xb9401269u);
     assert(word_at(arithmetic_x, 1) == 0xb940166au);
     assert(word_at(arithmetic_x, 2) == 0x4b09014bu); // sub w11, w10, w9
@@ -82,7 +82,7 @@ int main() {
 
     const auto unary = compiler.compile_block(
         {0x7c8328f8u, 0x7c830734u, 0x7c830774u, 0x7c830034u}, 0x3800);
-    assert(unary.size() == 14u * 4u);
+    assert(unary.size() == 17u * 4u);
     assert(word_at(unary, 2) == 0x2a0a012bu); // orr w11, w9, w10
     assert(word_at(unary, 3) == 0x2a2b03ebu); // mvn w11, w11
     assert(word_at(unary, 6) == 0x13003d2bu); // sxth w11, w9
@@ -98,7 +98,7 @@ int main() {
         (26u << 26) | (10u << 21) | (9u << 16) | 0x5678u, // xori r9,r10,0x5678
         (27u << 26) | (12u << 21) | (11u << 16) | 0x9abcu // xoris r11,r12,0x9abc
     }, 0x3c00);
-    assert(immediate_families.size() == 25u * 4u);
+    assert(immediate_families.size() == 28u * 4u);
     assert(word_at(immediate_families, 0) == 0x52800009u); // addis RA=0 uses zero
     assert(word_at(immediate_families, 3) == 0x0b0a012bu); // addis addition
     assert(word_at(immediate_families, 4) == 0xb9000e6bu); // addis destination r3
@@ -122,7 +122,7 @@ int main() {
         (20u << 26) | (6u << 21) | (7u << 16) | (2u << 11) |
             (28u << 6) | (3u << 1) // rlwimi r7,r6,2,28,3 (wrapping mask)
     }, 0x3e00);
-    assert(rotate.size() == 17u * 4u);
+    assert(rotate.size() == 20u * 4u);
     assert(word_at(rotate, 1) == 0x13896d2au); // extr w10,w9,w9,#27 (ROR 5)
     assert(word_at(rotate, 4) == 0x0a0c014bu); // and w11,w10,w12
     assert(word_at(rotate, 7) == 0x1389792au); // extr w10,w9,w9,#30 (ROR 2)
@@ -131,7 +131,7 @@ int main() {
         (23u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
             (28u << 6) | (3u << 1) // rlwnm r4,r3,r5,28,3
     }, 0x3e80);
-    assert(rotate_register.size() == 8u * 4u);
+    assert(rotate_register.size() == 11u * 4u);
     assert(word_at(rotate_register, 2) == 0x4b0a03ecu); // sub w12,wzr,w10
     assert(word_at(rotate_register, 3) == 0x1acc2d2au); // rorv w10,w9,w12
 
@@ -152,7 +152,7 @@ int main() {
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (284u << 1), // eqv r4,r3,r5
         (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (476u << 1) // nand r7,r6,r8
     }, 0x3f80);
-    assert(extra_logic.size() == 10u * 4u);
+    assert(extra_logic.size() == 13u * 4u);
     assert(word_at(extra_logic, 2) == 0x4a0a012bu); // eor w11,w9,w10
     assert(word_at(extra_logic, 3) == 0x2a2b03ebu); // mvn w11,w11
     assert(word_at(extra_logic, 7) == 0x0a0a012bu); // and w11,w9,w10
@@ -171,7 +171,7 @@ int main() {
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (60u << 1), // andc r4,r3,r5
         (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (412u << 1) // orc r7,r6,r8
     }, 0x3f80);
-    assert(complement_logic.size() == 10u * 4u);
+    assert(complement_logic.size() == 13u * 4u);
     assert(word_at(complement_logic, 2) == 0x2a2a03eau); // mvn w10,w10
     assert(word_at(complement_logic, 3) == 0x0a0a012bu); // and w11,w9,w10
     assert(word_at(complement_logic, 7) == 0x2a2a03eau); // mvn w10,w10
@@ -204,7 +204,7 @@ int main() {
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (24u << 1), // slw r4,r3,r5
         (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (536u << 1) // srw r7,r6,r8
     }, 0x3f90);
-    assert(shifts.size() == 18u * 4u);
+    assert(shifts.size() == 21u * 4u);
     assert(word_at(shifts, 2) == 0x1aca212bu); // lslv w11,w9,w10
     assert(word_at(shifts, 7) == 0x1a9f016bu); // csel w11,w11,wzr,eq
     assert(word_at(shifts, 11) == 0x1aca252bu); // lsrv w11,w9,w10
@@ -230,11 +230,20 @@ int main() {
     assert(cr_updates.size() % 4u == 0);
     const auto cr_store = 0xb9000000u |
         ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 12u;
-    assert(word_at(cr_updates, cr_updates.size() / 4u - 1u) == cr_store);
+    bool cr_updates_store = false;
+    for (std::size_t n = 0; n < cr_updates.size() / 4u; ++n)
+        cr_updates_store |= word_at(cr_updates, n) == cr_store;
+    assert(cr_updates_store);
     assert(word_at(cr_updates, 0) == 0xb9401269u); // cmpwi loads r4
     assert(word_at(cr_updates, 1) == 0x529fffcau); // sign-extended -2
     assert(word_at(cr_updates, 2) == 0x72bfffeau);
     assert(word_at(cr_updates, 3) == 0x6b0a013fu); // cmp w9,w10
+
+    const auto fallthrough_pc = compiler.compile_block({0x38600001u}, 0x5000);
+    assert(word_at(fallthrough_pc, fallthrough_pc.size() / 4u - 3u) == 0x52805009u);
+    assert(word_at(fallthrough_pc, fallthrough_pc.size() / 4u - 2u) == 0x72a00009u);
+    assert(word_at(fallthrough_pc, fallthrough_pc.size() / 4u - 1u) ==
+        (0xb9000000u | ((offsetof(nr360::CpuState, pc) / 4u) << 10) | (20u << 5) | 9u));
 
     const auto logical_record = compiler.compile_block({
         (28u << 26) | (3u << 21) | (4u << 16) | 0x00ffu // andi. r4,r3,0xff
@@ -328,7 +337,7 @@ int main() {
         (31u << 26) | (3u << 21) | (19u << 1), // mfcr r3
         (31u << 26) | (4u << 21) | (0x80u << 12) | (144u << 1) // mtcrf 0x80,r4
     }, 0x3fB0);
-    assert(cr_transfers.size() == 15u * 4u);
+    assert(cr_transfers.size() == 18u * 4u);
     assert(word_at(cr_transfers, 0) ==
            (0xb9400000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 9u));
     assert(word_at(cr_transfers, 1) == 0xb9000e69u);
@@ -343,7 +352,7 @@ int main() {
         (31u << 26) | (5u << 21) | (9u << 16) | (339u << 1), // mfctr r5
         (31u << 26) | (6u << 21) | (9u << 16) | (467u << 1)  // mtctr r6
     }, 0x3fa0);
-    assert(special_registers.size() == 8u * 4u);
+    assert(special_registers.size() == 11u * 4u);
     assert(word_at(special_registers, 0) ==
            (0xb9400000u | ((offsetof(nr360::CpuState, lr) / 4u) << 10) | (20u << 5) | 9u));
     assert(word_at(special_registers, 1) == 0xb9000e69u); // str w9, [x19, #12]
@@ -359,7 +368,7 @@ int main() {
 
     // A linked branch records the guest return address in CpuState::lr.
     const auto linked_branch = compiler.compile_block({0x48000001u}, 0x4100);
-    assert(linked_branch.size() == 4u * 4u);
+    assert(linked_branch.size() == 7u * 4u);
     assert(word_at(linked_branch, 0) == 0x52882089u); // movz w9, #0x4104
     assert(word_at(linked_branch, 1) == 0x72a00009u); // movk w9, #0, lsl #16
     assert(word_at(linked_branch, 2) ==
@@ -394,7 +403,7 @@ int main() {
     // The branch at 0xfffffffc targets the second instruction at address 0.
     const auto wrapped_branch = compiler.compile_block(
         {0x48000004u, 0x38600001u}, 0xfffffffcu);
-    assert(wrapped_branch.size() == 6u * 4u);
+    assert(wrapped_branch.size() == 9u * 4u);
     assert(word_at(wrapped_branch, 0) == 0x14000001u); // b +4 to wrapped block entry
 
     // bclr/bcctr write the aligned guest destination to CpuState::pc and
