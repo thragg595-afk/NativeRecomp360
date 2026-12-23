@@ -20,6 +20,7 @@ public:
     void sxth_w(unsigned rd, unsigned rn);
     void sxtb_w(unsigned rd, unsigned rn);
     void clz_w(unsigned rd, unsigned rn);
+    void extr_w(unsigned rd, unsigned rn, unsigned rm, unsigned lsb);
     void movz_w(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
     void movk_w(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
     void cmp_w(unsigned rn, unsigned rm);
