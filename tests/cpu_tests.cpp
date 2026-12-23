@@ -63,6 +63,28 @@ int main() {
     assert(state.gpr[22] == 19u);
     assert(state.pc == sizeof(program));
 
+    // Faulting instructions must leave PC at the faulting instruction.
+    {
+        nr360::GuestMemory fault_memory(8);
+        fault_memory.write32(0, (32u << 26) | (3u << 21) | (4u << 16)); // lwz r3,0(r4)
+        nr360::CpuState fault_state{};
+        fault_state.gpr[4] = 8u;
+        nr360::Interpreter fault_interpreter(fault_memory);
+        bool faulted = false;
+        try { fault_interpreter.step(fault_state); }
+        catch (const std::out_of_range&) { faulted = true; }
+        assert(faulted && fault_state.pc == 0u);
+    }
+    {
+        std::vector<std::uint8_t> unsupported_memory(4, 0xffu);
+        nr360::CpuState unsupported_state{};
+        nr360::Interpreter unsupported_interpreter(unsupported_memory);
+        bool rejected = false;
+        try { unsupported_interpreter.step(unsupported_state); }
+        catch (const std::runtime_error&) { rejected = true; }
+        assert(rejected && unsupported_state.pc == 0u);
+    }
+
     // Instruction alignment faults must be identical for vector and GuestMemory backends.
     const auto rejects_unaligned_access = [](std::uint32_t instruction) {
         nr360::GuestMemory guest_memory(64);
