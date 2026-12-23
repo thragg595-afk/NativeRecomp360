@@ -254,11 +254,11 @@ int main() {
         (28u << 26) | (10u << 21) | (11u << 16) | 0x00ffu // andi. r11,r10,0xff
     }, 0x3fA0);
     assert(cr_updates.size() % 4u == 0);
-    const auto cr_store = 0xb9000000u |
+    const auto cr_store_encoding = 0xb9000000u |
         ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 12u;
     bool cr_updates_store = false;
     for (std::size_t n = 0; n < cr_updates.size() / 4u; ++n)
-        cr_updates_store |= word_at(cr_updates, n) == cr_store;
+        cr_updates_store |= word_at(cr_updates, n) == cr_store_encoding;
     assert(cr_updates_store);
     assert(word_at(cr_updates, 0) == 0xb9401269u); // cmpwi loads r4
     assert(word_at(cr_updates, 1) == 0x529fffcau); // sign-extended -2
