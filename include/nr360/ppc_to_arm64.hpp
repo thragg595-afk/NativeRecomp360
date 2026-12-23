@@ -12,7 +12,8 @@ class PpcToArm64 {
 public:
     std::vector<std::uint8_t> compile_block(
         const std::vector<std::uint32_t>& ppc_words,
-        std::uint32_t guest_start_address) const;
+        std::uint32_t guest_start_address,
+        bool force_branch_exit = false) const;
 };
 
 } // namespace nr360
