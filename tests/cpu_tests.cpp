@@ -61,4 +61,28 @@ int main() {
     assert(state.gpr[20] == 0xffffff80u);
     assert(state.gpr[21] == 19u);
     assert(state.pc == sizeof(program) * 4);
+
+    std::vector<std::uint8_t> compare_memory(12);
+    const std::uint32_t compare_program[] = {
+        (11u << 26) | (23u << 16) | 0xffffu, // cmpwi cr0,r23,-1
+        (11u << 26) | (23u << 16) | 1u,      // cmpwi cr0,r23,1
+        (10u << 26) | (23u << 16) | 1u       // cmplwi cr0,r23,1
+    };
+    for (unsigned i = 0; i < 3; ++i) {
+        const auto w = compare_program[i];
+        compare_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        compare_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        compare_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        compare_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState compare_state{};
+    compare_state.gpr[23] = 0xffffffffu;
+    compare_state.xer = 0x80000000u;
+    nr360::Interpreter compare_interpreter(compare_memory);
+    compare_interpreter.step(compare_state);
+    assert((compare_state.cr >> 28) == 3u); // EQ | XER[SO]
+    compare_interpreter.step(compare_state);
+    assert((compare_state.cr >> 28) == 9u); // LT | XER[SO]
+    compare_interpreter.step(compare_state);
+    assert((compare_state.cr >> 28) == 5u); // unsigned GT | XER[SO]
 }
