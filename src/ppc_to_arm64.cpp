@@ -538,8 +538,6 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         return;
     }
     case Op::Negate:
-        if (i.record)
-            throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.ra, 9);
         out.sub_w(11, 31, 9); // WZR - source
         store_gpr(out, i.rt, 11);
@@ -548,6 +546,10 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
             out.cmp_w(9, 14);
             out.cset_w(12, 0); // EQ: negating INT32_MIN overflows.
             write_xer_overflow_from_flag(out, 12);
+        }
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
         }
         return;
     case Op::OrImmediate:
@@ -579,19 +581,23 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         return;
     case Op::ExtendSignHalfword:
     case Op::ExtendSignByte:
-        if (i.record)
-            throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.rt, 9);
         if (i.op == Op::ExtendSignHalfword) out.sxth_w(11, 9);
         else out.sxtb_w(11, 9);
         store_gpr(out, i.ra, 11);
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
+        }
         return;
     case Op::CountLeadingZerosWord:
-        if (i.record)
-            throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.rt, 9);
         out.clz_w(11, 9);
         store_gpr(out, i.ra, 11);
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
+        }
         return;
     case Op::MoveFromConditionRegister:
         load_cpu_field(out, offsetof(CpuState, cr), 9);
