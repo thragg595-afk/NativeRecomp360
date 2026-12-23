@@ -8,6 +8,16 @@ void Arm64Encoder::check_register(unsigned reg) {
     if (reg > 31) throw std::invalid_argument("invalid AArch64 register");
 }
 
+void Arm64Encoder::check_branch_offset(std::int32_t byte_offset, unsigned bits) {
+    if ((byte_offset & 3) != 0)
+        throw std::invalid_argument("AArch64 branch offset must be 4-byte aligned");
+    const std::int64_t scaled = static_cast<std::int64_t>(byte_offset) / 4;
+    const std::int64_t min = -(std::int64_t{1} << (bits - 1));
+    const std::int64_t max = (std::int64_t{1} << (bits - 1)) - 1;
+    if (scaled < min || scaled > max)
+        throw std::invalid_argument("AArch64 branch offset out of range");
+}
+
 void Arm64Encoder::emit(std::uint32_t instruction) {
     words_.push_back(instruction);
     bytes_.push_back(static_cast<std::uint8_t>(instruction));
@@ -31,6 +41,27 @@ void Arm64Encoder::mul_w(unsigned rd, unsigned rn, unsigned rm) {
     emit(0x1b007c00u | (rm << 16) | (rn << 5) | rd);
 }
 
+void Arm64Encoder::movz_w(unsigned rd, std::uint16_t immediate, unsigned shift) {
+    check_register(rd);
+    if (shift != 0 && shift != 16)
+        throw std::invalid_argument("MOVZ W shift must be 0 or 16");
+    emit(0x52800000u | ((shift / 16u) << 21) |
+         (static_cast<std::uint32_t>(immediate) << 5) | rd);
+}
+
+void Arm64Encoder::movk_w(unsigned rd, std::uint16_t immediate, unsigned shift) {
+    check_register(rd);
+    if (shift != 0 && shift != 16)
+        throw std::invalid_argument("MOVK W shift must be 0 or 16");
+    emit(0x72800000u | ((shift / 16u) << 21) |
+         (static_cast<std::uint32_t>(immediate) << 5) | rd);
+}
+
+void Arm64Encoder::cmp_w(unsigned rn, unsigned rm) {
+    check_register(rn); check_register(rm);
+    emit(0x6b00001fu | (rm << 16) | (rn << 5));
+}
+
 void Arm64Encoder::ldr_w(unsigned rt, unsigned rn, unsigned byte_offset) {
     check_register(rt); check_register(rn);
     if ((byte_offset & 3u) != 0 || byte_offset > 16380u)
@@ -43,6 +74,20 @@ void Arm64Encoder::str_w(unsigned rt, unsigned rn, unsigned byte_offset) {
     if ((byte_offset & 3u) != 0 || byte_offset > 16380u)
         throw std::invalid_argument("AArch64 STR W offset must be aligned and in range");
     emit(0xb9000000u | ((byte_offset / 4u) << 10) | (rn << 5) | rt);
+}
+
+void Arm64Encoder::b(std::int32_t byte_offset) {
+    check_branch_offset(byte_offset, 26);
+    const auto imm26 = static_cast<std::uint32_t>(byte_offset / 4) & 0x03ffffffu;
+    emit(0x14000000u | imm26);
+}
+
+void Arm64Encoder::b_cond(std::int32_t byte_offset, unsigned condition) {
+    if (condition > 15)
+        throw std::invalid_argument("invalid AArch64 condition code");
+    check_branch_offset(byte_offset, 19);
+    const auto imm19 = static_cast<std::uint32_t>(byte_offset / 4) & 0x7ffffu;
+    emit(0x54000000u | (imm19 << 5) | condition);
 }
 
 void Arm64Encoder::ret() {
