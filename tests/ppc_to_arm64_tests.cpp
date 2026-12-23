@@ -213,7 +213,7 @@ int main() {
     assert(word_at(linked_branch, 1) == 0x72a00009u); // movk w9, #0, lsl #16
     assert(word_at(linked_branch, 2) ==
            (0xb9000000u | ((offsetof(nr360::CpuState, lr) / 4u) << 10) | (20u << 5) | 9u));
-    assert(word_at(linked_branch, 3) == 0x14000000u); // b to the block's own address
+    assert(word_at(linked_branch, 3) == 0x17fffffdu); // b to the block's own address
 
     // PPC effective addresses are 32-bit and wrap at 0xffffffff.
     // The branch at 0xfffffffc targets the second instruction at address 0.
