@@ -117,7 +117,9 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::OrRegister:
     case Op::XorRegister:
-    case Op::AndRegister: {
+    case Op::AndRegister:
+    case Op::EquivalenceRegister:
+    case Op::NandRegister: {
         if (i.record)
             throw std::runtime_error("record-form PowerPC instruction requires CR update");
         // Logical X-form: RT/RS and RB are sources; RA is the destination.
@@ -127,6 +129,8 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         case Op::OrRegister: out.orr_w(11, 9, 10); break;
         case Op::XorRegister: out.eor_w(11, 9, 10); break;
         case Op::AndRegister: out.and_w(11, 9, 10); break;
+        case Op::EquivalenceRegister: out.eor_w(11, 9, 10); out.mvn_w(11, 11); break;
+        case Op::NandRegister: out.and_w(11, 9, 10); out.mvn_w(11, 11); break;
         default: break;
         }
         store_gpr(out, i.ra, 11);
