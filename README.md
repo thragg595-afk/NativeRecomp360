@@ -58,4 +58,4 @@ Only use game files and development materials you are legally entitled to use. T
 
 ### Additional PowerPC translation coverage
 
-The partial decoder/interpreter/ARM64 emitter also supports `mflr`, `mtlr`, `mfctr`, `mtctr`, indexed `lbzx`/`lhzx`/`lhax`/`lwzx` and `stbx`/`sthx`/`stwx`, plus signed displacement load `lha` and carry-aware `addze`. This is not complete PowerPC or Xbox 360 compatibility; unsupported instructions remain explicitly unsupported.
+The partial decoder/interpreter/ARM64 emitter also supports `mflr`, `mtlr`, `mfctr`, `mtctr`, indexed `lbzx`/`lhzx`/`lhax`/`lwzx` and `stbx`/`sthx`/`stwx`, plus signed displacement load `lha` and carry-aware `addze`/`addme`. This is not complete PowerPC or Xbox 360 compatibility; unsupported instructions remain explicitly unsupported.

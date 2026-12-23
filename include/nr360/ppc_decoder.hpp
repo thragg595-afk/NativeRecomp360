@@ -16,7 +16,7 @@ enum class Op {
     LoadByteZero, LoadHalfwordZero, LoadWordZero, LoadHalfwordAlgebraic, StoreByte, StoreHalfword, StoreWord,
     LoadByteZeroIndexed, LoadHalfwordZeroIndexed, LoadWordZeroIndexed, LoadHalfwordAlgebraicIndexed,
     StoreByteIndexed, StoreHalfwordIndexed, StoreWordIndexed,
-    Add, AddZeroExtended, SubtractFrom, MultiplyLowWord, Negate,
+    Add, AddZeroExtended, AddMinusOneExtended, SubtractFrom, MultiplyLowWord, Negate,
     ExtendSignHalfword, ExtendSignByte, CountLeadingZerosWord,
     OrRegister, XorRegister, AndRegister, NorRegister, Branch, BranchConditional, Unsupported
 };

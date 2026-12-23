@@ -223,6 +223,14 @@ void Interpreter::step(CpuState& state) const {
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
         break;
     }
+    case Op::AddMinusOneExtended: {
+        const std::uint32_t carry_in = (state.xer >> 29) & 1u;
+        const std::uint64_t sum = std::uint64_t(state.gpr[instruction.ra]) + 0xffffffffull + carry_in;
+        state.gpr[instruction.rt] = static_cast<std::uint32_t>(sum);
+        state.xer = (state.xer & ~(1u << 29)) | ((sum >> 32) ? (1u << 29) : 0u);
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        break;
+    }
     case Op::Add:
         state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb];
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);

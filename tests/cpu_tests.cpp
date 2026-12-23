@@ -319,4 +319,29 @@ int main() {
     assert((addze_state.xer & (1u << 29)) == 0);
     assert((addze_state.xer & (1u << 31)) != 0);
     assert((addze_state.cr >> 28) == 5u);
+
+    // addme computes rA - 1 + CA and sets CA on unsigned carry-out.
+    std::vector<std::uint8_t> addme_memory(8);
+    const std::uint32_t addme_program[] = { x_form(3, 4, 0, 234), x_form(5, 6, 0, 234) | 1u };
+    for (unsigned i = 0; i < 2; ++i) {
+        const auto w = addme_program[i];
+        addme_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        addme_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        addme_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        addme_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState addme_state{};
+    addme_state.gpr[4] = 0u;
+    addme_state.gpr[6] = 0xffffffffu;
+    addme_state.xer = (1u << 31);
+    nr360::Interpreter addme_interpreter(addme_memory);
+    addme_interpreter.step(addme_state);
+    assert(addme_state.gpr[3] == 0xffffffffu);
+    assert((addme_state.xer & (1u << 29)) == 0);
+    addme_state.xer |= (1u << 29);
+    addme_interpreter.step(addme_state);
+    assert(addme_state.gpr[5] == 0xffffffffu);
+    assert((addme_state.xer & (1u << 29)) != 0);
+    assert((addme_state.xer & (1u << 31)) != 0);
+    assert((addme_state.cr >> 28) == 9u);
 }

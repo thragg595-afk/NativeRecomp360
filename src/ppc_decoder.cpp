@@ -113,6 +113,7 @@ Instruction decode_ppc(std::uint32_t word) {
         case 407: out.op = Op::StoreHalfwordIndexed; break;  // sthx
         case 151: out.op = Op::StoreWordIndexed; break;      // stwx
         case 202: out.op = Op::AddZeroExtended; break; // addze
+        case 234: out.op = Op::AddMinusOneExtended; break; // addme
         case 266: out.op = Op::Add; break;
         case 40: out.op = Op::SubtractFrom; break;
         case 235: out.op = Op::MultiplyLowWord; break;
@@ -127,7 +128,7 @@ Instruction decode_ppc(std::uint32_t word) {
         default: out.op = Op::Unsupported; break;
         }
         switch (out.op) {
-        case Op::Add: case Op::AddZeroExtended: case Op::SubtractFrom: case Op::MultiplyLowWord: case Op::Negate:
+        case Op::Add: case Op::AddZeroExtended: case Op::AddMinusOneExtended: case Op::SubtractFrom: case Op::MultiplyLowWord: case Op::Negate:
         case Op::ExtendSignHalfword: case Op::ExtendSignByte: case Op::CountLeadingZerosWord:
         case Op::OrRegister: case Op::XorRegister: case Op::AndRegister: case Op::NorRegister:
             out.record = (word & 1u) != 0;
@@ -185,6 +186,7 @@ std::string describe(const Instruction& i) {
     case Op::MoveFromCountRegister: s << "mfctr r" << unsigned(i.rt); break;
     case Op::MoveToCountRegister: s << "mtctr r" << unsigned(i.rt); break;
     case Op::AddZeroExtended: s << "addze r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
+    case Op::AddMinusOneExtended: s << "addme r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
     case Op::Add: s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::SubtractFrom: s << "subf r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::MultiplyLowWord: s << "mullw r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;

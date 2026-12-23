@@ -39,6 +39,11 @@ int main() {
     assert(addze.op == nr360::Op::AddZeroExtended && addze.rt == 3 && addze.ra == 4 && !addze.record);
     assert(addze_record.op == nr360::Op::AddZeroExtended && addze_record.record);
 
+    const auto addme = nr360::decode_ppc(x_form(7, 8, 0, 234));
+    const auto addme_record = nr360::decode_ppc(x_form(9, 10, 0, 234) | 1u);
+    assert(addme.op == nr360::Op::AddMinusOneExtended && addme.rt == 7 && addme.ra == 8 && !addme.record);
+    assert(addme_record.op == nr360::Op::AddMinusOneExtended && addme_record.record);
+
     const auto mulli = nr360::decode_ppc((7u << 26) | (3u << 21) | (4u << 16) | 0xfffeu);
     assert(mulli.op == nr360::Op::MultiplyImmediate);
     assert(mulli.rt == 3 && mulli.ra == 4 && mulli.immediate == -2);
