@@ -221,6 +221,47 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         out.mul_w(11, 9, 10);
         store_gpr(out, i.rt, 11);
         return;
+    case Op::AddZeroExtended:
+    case Op::AddMinusOneExtended: {
+        load_gpr(out, i.ra, 9);
+        // Both instructions consume XER[CA], stored at bit 29.
+        load_cpu_field(out, offsetof(CpuState, xer), 13);
+        emit_u32(out, 14, 29);
+        out.lsrv_w(10, 13, 14);
+        emit_u32(out, 14, 1);
+        out.and_w(10, 10, 14);
+
+        if (i.op == Op::AddZeroExtended) {
+            // addze: RA + CA; carry-out is detected by unsigned wraparound.
+            out.add_w(11, 9, 10);
+            out.cmp_w(11, 9);
+            out.cset_w(12, 3); // LO: result < RA
+        } else {
+            // addme: RA - 1 + CA; carry-out iff CA_in is set or RA != 0.
+            emit_u32(out, 14, 1);
+            out.sub_w(11, 9, 14);
+            out.add_w(11, 11, 10);
+            out.cmp_w(9, 31);
+            out.cset_w(12, 1); // NE: RA != 0
+            out.orr_w(12, 12, 10);
+        }
+
+        store_gpr(out, i.rt, 11);
+        // Replace only XER[CA], preserving SO, OV and all other XER bits.
+        load_cpu_field(out, offsetof(CpuState, xer), 13);
+        emit_u32(out, 14, ~(1u << 29));
+        out.and_w(13, 13, 14);
+        emit_u32(out, 14, 29);
+        out.lslv_w(12, 12, 14);
+        out.orr_w(13, 13, 12);
+        store_cpu_field(out, offsetof(CpuState, xer), 13);
+
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
+        }
+        return;
+    }
     case Op::Add:
     case Op::SubtractFrom:
     case Op::MultiplyLowWord: {
