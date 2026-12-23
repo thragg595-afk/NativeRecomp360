@@ -93,6 +93,11 @@ void Arm64Encoder::extr_w(unsigned rd, unsigned rn, unsigned rm, unsigned lsb) {
     emit(0x13800000u | (rm << 16) | (lsb << 10) | (rn << 5) | rd);
 }
 
+void Arm64Encoder::rorv_w(unsigned rd, unsigned rn, unsigned rm) {
+    check_register(rd); check_register(rn); check_register(rm);
+    emit(0x1ac02c00u | (rm << 16) | (rn << 5) | rd);
+}
+
 void Arm64Encoder::movz_w(unsigned rd, std::uint16_t immediate, unsigned shift) {
     check_register(rd);
     if (shift != 0 && shift != 16)
