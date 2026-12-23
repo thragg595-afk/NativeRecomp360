@@ -23,6 +23,25 @@ int main() {
     assert(memory.read_bytes(0x80000020u, payload.size()) == payload);
 
     bool rejected = false;
+    bool unaligned = false;
+    try { (void)memory.read16(0x80000001u); }
+    catch (const std::out_of_range&) { unaligned = true; }
+    assert(unaligned);
+
+    unaligned = false;
+    try { (void)memory.read32(0x80000002u); }
+    catch (const std::out_of_range&) { unaligned = true; }
+    assert(unaligned);
+
+    unaligned = false;
+    try { memory.write16(0x80000003u, 0x1234); }
+    catch (const std::out_of_range&) { unaligned = true; }
+    assert(unaligned);
+
+    unaligned = false;
+    try { memory.write32(0x80000006u, 0x12345678u); }
+    catch (const std::out_of_range&) { unaligned = true; }
+    assert(unaligned);
     try { (void)memory.read8(0x7fffffffu); }
     catch (const std::out_of_range&) { rejected = true; }
     assert(rejected);
