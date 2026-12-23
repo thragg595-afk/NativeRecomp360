@@ -57,7 +57,7 @@ int main() {
     assert(rejected);
 
     // A non-empty root table that points beyond the image must be rejected.
-    image[descriptor + 0x14] = 1;
+    image[descriptor + 0x14] = 100;
     image[descriptor + 0x18] = 0x00;
     image[descriptor + 0x19] = 0x08;
     image[descriptor + 0x1a] = 0x00;
