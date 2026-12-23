@@ -21,6 +21,7 @@ enum class Op {
     SubtractFrom,
     MultiplyLowWord,
     Negate,
+    ExtendSignHalfword,
     OrRegister,
     XorRegister,
     AndRegister,
