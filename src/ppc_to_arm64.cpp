@@ -225,6 +225,8 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     case Op::AddExtended:
     case Op::SubtractFromCarry:
     case Op::SubtractFromExtended: {
+        if (i.overflow)
+            throw std::runtime_error("OE form of this PowerPC carry instruction is not yet lowered");
         load_gpr(out, i.ra, 9);
         load_gpr(out, i.rb, 10);
         if (i.op == Op::AddCarry || i.op == Op::AddExtended) {
@@ -293,6 +295,8 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::AddZeroExtended:
     case Op::AddMinusOneExtended: {
+        if (i.overflow)
+            throw std::runtime_error("OE form of addze/addme is not yet lowered");
         load_gpr(out, i.ra, 9);
         // Both instructions consume XER[CA], stored at bit 29.
         load_cpu_field(out, offsetof(CpuState, xer), 13);
@@ -378,6 +382,8 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::SubtractFrom:
     case Op::MultiplyLowWord: {
+        if (i.overflow)
+            throw std::runtime_error("OE form of subf/mullw is not yet lowered");
         if (i.record)
             throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.ra, 9);
@@ -432,6 +438,8 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         return;
     }
     case Op::Negate:
+        if (i.overflow)
+            throw std::runtime_error("OE form of neg is not yet lowered");
         if (i.record)
             throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.ra, 9);
