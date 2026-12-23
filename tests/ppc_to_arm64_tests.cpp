@@ -268,6 +268,13 @@ int main() {
     assert(register_carry_load && register_carry_store);
     assert(xer_register_carry.size() > 4u * 20u * 4u);
 
+    // OE forms of addc and subfc lower their signed overflow updates.
+    const auto xer_register_carry_oe = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (10u << 1) | (1u << 10), // addco
+        (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (8u << 1) | (1u << 10) | 1u // subfco.
+    }, 0x3fba);
+    assert(xer_register_carry_oe.size() > 2u * 25u * 4u);
+
     // addo updates XER[OV] and sticky XER[SO] in the native translation.
     const auto add_overflow_native = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (778u << 1) | 1u
