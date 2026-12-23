@@ -25,6 +25,16 @@ int main() {
     assert(add_record_asm.find("cmp w11, wzr\n") != std::string::npos);
     assert(add_record_asm.find("bfi w15, w12, #28, #4\n") != std::string::npos);
 
+    Instruction addic{};
+    addic.op = Op::AddImmediateCarry; addic.rt = 3; addic.ra = 4; addic.immediate = -1;
+    const auto addic_asm = emit_arm64(addic);
+    assert(addic_asm.find("adds w11, w9, w10\n") != std::string::npos);
+    assert(addic_asm.find("cset w12, hs\n") != std::string::npos);
+    assert(addic_asm.find("bfi w13, w12, #29, #1\n") != std::string::npos);
+    Instruction addic_record = addic; addic_record.op = Op::AddImmediateCarryRecord;
+    const auto addic_record_asm = emit_arm64(addic_record);
+    assert(addic_record_asm.find("bfi w15, w12, #28, #4\n") != std::string::npos);
+
     Instruction addi{};
     addi.op = Op::AddImmediate;
     addi.rt = 0; addi.ra = 0; addi.immediate = -1;
@@ -300,7 +310,7 @@ int main() {
     assert(assembly.good());
     assembly << ".text\n.global nr360_backend_validation\nnr360_backend_validation:\n";
     std::vector<Instruction> validation_block{
-        addi, mulli, rotate, insert, cmpwi, cmplwi, andi, andis,
+        addi, addic, addic_record, mulli, rotate, insert, cmpwi, cmplwi, andi, andis,
         add_record, mflr, mtlr, mfctr, mtctr, lbzx, lhzx, lhax, lwzx, stbx, sthx, stwx, lha, nor,
         lwz, stw, lbz, lhz, stb, sth, branch, bc
     };

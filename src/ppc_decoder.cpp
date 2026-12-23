@@ -38,6 +38,10 @@ Instruction decode_ppc(std::uint32_t word) {
         out.mask_begin = static_cast<std::uint8_t>((word >> 6) & 0x1f);
         out.mask_end = static_cast<std::uint8_t>((word >> 1) & 0x1f);
         break;
+    case 12: case 13: // addic / addic.
+        out.op = opcode == 12 ? Op::AddImmediateCarry : Op::AddImmediateCarryRecord;
+        out.immediate = static_cast<std::int16_t>(word & 0xffff);
+        break;
     case 7: // mulli
         out.op = Op::MultiplyImmediate;
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
@@ -141,6 +145,8 @@ std::string describe(const Instruction& i) {
         s << "cmpwi cr" << unsigned(i.crfd) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::CompareLogicalImmediate:
         s << "cmplwi cr" << unsigned(i.crfd) << ", r" << unsigned(i.ra) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::AddImmediateCarry: s << "addic r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
+    case Op::AddImmediateCarryRecord: s << "addic. r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::AddImmediate: s << "addi r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::AddImmediateShifted: s << "addis r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::RotateLeftWordImmediateInsert:

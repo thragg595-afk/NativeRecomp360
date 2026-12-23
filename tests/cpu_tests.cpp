@@ -240,4 +240,32 @@ int main() {
     assert(mapped_state.gpr[7] == 0xcdefu);
     assert(mapped_memory.read8(0x1094) == 0xabu);
     assert(mapped_memory.read16(0x1096) == 0xcdefu);
+
+    // addic updates XER[CA]; addic. also records CR0 while preserving XER[SO].
+    std::vector<std::uint8_t> carry_memory(8);
+    const std::uint32_t carry_program[] = {
+        (12u << 26) | (3u << 21) | (4u << 16) | 1u,
+        (13u << 26) | (5u << 21) | (6u << 16) | 0xffffu
+    };
+    for (unsigned i = 0; i < 2; ++i) {
+        const auto w = carry_program[i];
+        carry_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        carry_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        carry_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        carry_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState carry_state{};
+    carry_state.gpr[4] = 0xffffffffu;
+    carry_state.gpr[6] = 0x7fffffffu;
+    carry_state.xer = 0x80000000u;
+    nr360::Interpreter carry_interpreter(carry_memory);
+    carry_interpreter.step(carry_state);
+    assert(carry_state.gpr[3] == 0u);
+    assert((carry_state.xer & (1u << 29)) != 0);
+    assert((carry_state.xer & (1u << 31)) != 0);
+    carry_interpreter.step(carry_state);
+    assert(carry_state.gpr[5] == 0x7ffffffeu);
+    assert((carry_state.xer & (1u << 29)) == 0);
+    assert((carry_state.xer & (1u << 31)) != 0);
+    assert((carry_state.cr >> 28) == 5u);
 }
