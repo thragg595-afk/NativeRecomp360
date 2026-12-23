@@ -43,19 +43,19 @@ int inspect_xex(const std::string& path) {
 int inspect_xdvdfs(const std::string& path) {
     const auto bytes = read_file(path);
     const auto volume = nr360::parse_xdvdfs_volume(bytes);
-    std::cout << "Format: XDVDFS\\n"
-              << "Image size: " << bytes.size() << " bytes\\n"
-              << "Game partition offset: 0x" << std::hex << volume.partition_offset << "\\n"
-              << "Root directory sector: " << std::dec << volume.root_directory_sector << "\\n"
-              << "Root directory size: " << volume.root_directory_size << " bytes\\n"
-              << "Root entries: " << volume.root_entries.size() << "\\n";
+    std::cout << "Format: XDVDFS\n"
+              << "Image size: " << bytes.size() << " bytes\n"
+              << "Game partition offset: 0x" << std::hex << volume.partition_offset << "\n"
+              << "Root directory sector: " << std::dec << volume.root_directory_sector << "\n"
+              << "Root directory size: " << volume.root_directory_size << " bytes\n"
+              << "Root entries: " << volume.root_entries.size() << "\n";
     for (const auto& entry : volume.root_entries) {
         std::cout << (entry.is_directory ? "[DIR]  " : "[FILE] ")
                   << entry.name << "  sector=" << entry.start_sector
                   << "  size=" << entry.size << "  attributes=0x"
-                  << std::hex << static_cast<unsigned>(entry.attributes) << std::dec << "\\n";
+                  << std::hex << static_cast<unsigned>(entry.attributes) << std::dec << "\n";
     }
-    std::cout << "Note: read-only filesystem metadata inspection; no security bypass or game execution.\\n";
+    std::cout << "Note: read-only filesystem metadata inspection; no security bypass or game execution.\n";
     return 0;
 }
 
@@ -69,7 +69,8 @@ int main(int argc, char** argv) {
         if (argc < 2) {
             std::cerr << "Usage:\n"
                       << "  nr360 <PowerPC instruction word in hex> [word ...]\n"
-                      << "  nr360 inspect-xex <file.xex>\n";
+                      << "  nr360 inspect-xex <file.xex>\n"
+                      << "  nr360 inspect-xdvdfs <disc-image>\n";
             return 2;
         }
         for (int n = 1; n < argc; ++n) {
