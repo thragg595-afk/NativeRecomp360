@@ -129,6 +129,9 @@ Instruction decode_ppc(std::uint32_t word) {
         case 124: out.op = Op::NorRegister; break;
         default: out.op = Op::Unsupported; break;
         }
+        if (out.op == Op::BranchConditionalToLinkRegister ||
+            out.op == Op::BranchConditionalToCountRegister)
+            out.link = (word & 1u) != 0;
         switch (out.op) {
         case Op::Add: case Op::AddZeroExtended: case Op::AddMinusOneExtended: case Op::SubtractFrom: case Op::MultiplyLowWord: case Op::Negate:
         case Op::ExtendSignHalfword: case Op::ExtendSignByte: case Op::CountLeadingZerosWord:
