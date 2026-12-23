@@ -163,8 +163,8 @@ XexLoadedImage load_xex2_uncompressed_image(const std::vector<std::uint8_t>& byt
         throw std::runtime_error("PE section table exceeds image headers");
 
     const std::size_t payload_size = bytes.size() - pe;
-    if (payload_size < headers_size || payload_size > image_size)
-        throw std::runtime_error("XEX2 uncompressed PE payload size is inconsistent with SizeOfImage");
+    if (payload_size < headers_size)
+        throw std::runtime_error("XEX2 uncompressed PE payload is shorter than its PE headers");
 
     // Validate every section's RVA range and file-backed raw-data range before
     // allocating/copying. PE section raw pointers are relative to the PE image.
@@ -186,13 +186,17 @@ XexLoadedImage load_xex2_uncompressed_image(const std::vector<std::uint8_t>& byt
     std::uint32_t image_base = pe_base;
     if (const auto* base = find_xex_optional_header(header, kImageBase))
         image_base = base->value;
-    std::uint32_t entry_point = image_base + pe_entry;
-    if (const auto* entry = find_xex_optional_header(header, kEntryPoint))
-        entry_point = entry->value;
     const std::uint64_t image_end = std::uint64_t(image_base) + image_size;
-    if (image_end > (std::uint64_t{1} << 32) || entry_point < image_base ||
-        std::uint64_t(entry_point) >= image_end)
-        throw std::runtime_error("XEX2 entry point or image base is outside the 32-bit image range");
+    if (image_end > (std::uint64_t{1} << 32))
+        throw std::runtime_error("XEX2 image exceeds the 32-bit guest address space");
+    if (pe_entry >= image_size)
+        throw std::runtime_error("PE entry-point RVA is outside SizeOfImage");
+    const auto* entry = find_xex_optional_header(header, kEntryPoint);
+    const std::uint64_t computed_entry = entry ? entry->value
+                                               : std::uint64_t(image_base) + pe_entry;
+    if (computed_entry < image_base || computed_entry >= image_end)
+        throw std::runtime_error("XEX2 entry point is outside the loaded image");
+    const auto entry_point = static_cast<std::uint32_t>(computed_entry);
 
     XexLoadedImage result;
     result.image_base = image_base;
