@@ -88,7 +88,7 @@ int main() {
     }
 
     rejected = false;
-    auto truncated = image;
+    auto truncated = unresolved_image;
     truncated.image.resize(12);
     auto function_only = library;
     function_only.import_thunks = {0x82000004u};
