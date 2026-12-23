@@ -42,6 +42,11 @@ int main() {
     assert(word_at(arithmetic, 2) == 0x0b0a012bu); // add w11, w9, w10
     assert(word_at(arithmetic, 3) == 0xb9000e6bu); // str w11, [x19, #12] (r3)
 
+    const auto arithmetic_oe = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (40u << 1) | (1u << 10), // subfo
+        (31u << 26) | (3u << 21) | (4u << 16) | (104u << 1) | (1u << 10) // nego
+    }, 0x3480);
+    assert(arithmetic_oe.size() > 2u * 4u);
     const auto arithmetic_x = compiler.compile_block({
         0x7c642850u, // subf r3,r4,r5
         0x7c6429d6u, // mullw r3,r4,r5
