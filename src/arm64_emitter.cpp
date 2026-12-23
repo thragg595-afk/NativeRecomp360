@@ -5,52 +5,85 @@
 
 namespace nr360 {
 namespace {
-std::string w(unsigned reg) {
+void check_reg(unsigned reg) {
     if (reg > 31) throw std::invalid_argument("invalid PowerPC register");
-    return reg == 0 ? "wzr" : "w" + std::to_string(reg);
+}
+
+void load_gpr(std::ostringstream& out, unsigned reg, const char* target) {
+    check_reg(reg);
+    out << "    ldr " << target << ", [x19, #" << (reg * 4) << "]\n";
+}
+
+void store_gpr(std::ostringstream& out, unsigned reg, const char* source) {
+    check_reg(reg);
+    out << "    str " << source << ", [x19, #" << (reg * 4) << "]\n";
 }
 }
 
 std::string emit_arm64(const Instruction& i) {
+    // Calling convention: x19 points to 32 consecutive uint32_t guest GPRs.
+    // w9-w11 are scratch registers; x19 is preserved.
     std::ostringstream out;
     switch (i.op) {
     case Op::AddImmediate:
-        out << "    add " << w(i.rt) << ", " << (i.ra == 0 ? "wzr" : w(i.ra))
-            << ", #" << i.immediate;
+        if (i.ra == 0) out << "    mov w9, wzr\n";
+        else load_gpr(out, i.ra, "w9");
+        out << "    mov w10, #" << i.immediate << "\n"
+            << "    add w11, w9, w10\n";
+        store_gpr(out, i.rt, "w11");
         break;
     case Op::AddImmediateShifted:
-        out << "    mov w16, #" << i.immediate << "\n"
-            << "    lsl w16, w16, #16\n"
-            << "    add " << w(i.rt) << ", " << (i.ra == 0 ? "wzr" : w(i.ra)) << ", w16";
-        break;
-    case Op::Add:
-        out << "    add " << w(i.rt) << ", " << w(i.ra) << ", " << w(i.rb);
-        break;
-    case Op::SubtractFrom:
-        out << "    sub " << w(i.rt) << ", " << w(i.rb) << ", " << w(i.ra);
-        break;
-    case Op::OrRegister:
-        out << "    orr " << w(i.ra) << ", " << w(i.rt) << ", " << w(i.rb);
-        break;
-    case Op::XorRegister:
-        out << "    eor " << w(i.ra) << ", " << w(i.rt) << ", " << w(i.rb);
-        break;
-    case Op::AndRegister:
-        out << "    and " << w(i.ra) << ", " << w(i.rt) << ", " << w(i.rb);
+        if (i.ra == 0) out << "    mov w9, wzr\n";
+        else load_gpr(out, i.ra, "w9");
+        out << "    mov w10, #" << i.immediate << "\n"
+            << "    lsl w10, w10, #16\n"
+            << "    add w11, w9, w10\n";
+        store_gpr(out, i.rt, "w11");
         break;
     case Op::OrImmediate:
-        out << "    mov w16, #" << static_cast<std::uint16_t>(i.immediate) << "\n"
-            << "    orr " << w(i.ra) << ", " << w(i.rt) << ", w16";
+        load_gpr(out, i.rt, "w9");
+        out << "    mov w10, #" << static_cast<std::uint16_t>(i.immediate) << "\n"
+            << "    orr w11, w9, w10\n";
+        store_gpr(out, i.ra, "w11");
+        break;
+    case Op::Add:
+        load_gpr(out, i.ra, "w9");
+        load_gpr(out, i.rb, "w10");
+        out << "    add w11, w9, w10\n";
+        store_gpr(out, i.rt, "w11");
+        break;
+    case Op::SubtractFrom:
+        load_gpr(out, i.rb, "w9");
+        load_gpr(out, i.ra, "w10");
+        out << "    sub w11, w9, w10\n";
+        store_gpr(out, i.rt, "w11");
+        break;
+    case Op::OrRegister:
+        load_gpr(out, i.rt, "w9");
+        load_gpr(out, i.rb, "w10");
+        out << "    orr w11, w9, w10\n";
+        store_gpr(out, i.ra, "w11");
+        break;
+    case Op::XorRegister:
+        load_gpr(out, i.rt, "w9");
+        load_gpr(out, i.rb, "w10");
+        out << "    eor w11, w9, w10\n";
+        store_gpr(out, i.ra, "w11");
+        break;
+    case Op::AndRegister:
+        load_gpr(out, i.rt, "w9");
+        load_gpr(out, i.rb, "w10");
+        out << "    and w11, w9, w10\n";
+        store_gpr(out, i.ra, "w11");
         break;
     case Op::LoadWordZero:
     case Op::StoreWord:
-        throw std::runtime_error("ARM64 memory emission is not implemented yet");
+        throw std::runtime_error("ARM64 guest-memory access is not implemented");
     case Op::Branch:
-        throw std::runtime_error("ARM64 branch relocation is not implemented yet");
+        throw std::runtime_error("ARM64 branch relocation is not implemented");
     case Op::Unsupported:
         throw std::runtime_error("cannot emit unsupported PowerPC instruction");
     }
-    out << "\n";
     return out.str();
 }
 
