@@ -202,13 +202,17 @@ std::string emit_arm64(const Instruction& i) {
             out << "    ldrb w11, [x22, w12, uxtw]\n";
             store_gpr(out, i.rt, "w11");
         } else if (i.op == Op::LoadHalfwordZero) {
-            out << "    ldrh w11, [x22, w12, uxtw]\n";
+            out << "    ldrh w11, [x22, w12, uxtw]\n"
+                << "    rev16 w11, w11\n";
             store_gpr(out, i.rt, "w11");
         } else if (i.op == Op::LoadWordZero) {
-            out << "    ldr w11, [x22, w12, uxtw]\n";
+            out << "    ldr w11, [x22, w12, uxtw]\n"
+                << "    rev w11, w11\n";
             store_gpr(out, i.rt, "w11");
         } else {
             load_gpr(out, i.rt, "w11");
+            if (i.op == Op::StoreHalfword) out << "    rev16 w11, w11\n";
+            if (i.op == Op::StoreWord) out << "    rev w11, w11\n";
             const char* mnemonic = i.op == Op::StoreByte ? "strb" : (i.op == Op::StoreHalfword ? "strh" : "str");
             out << "    " << mnemonic << " w11, [x22, w12, uxtw]\n";
         }
