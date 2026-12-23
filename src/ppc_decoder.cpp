@@ -13,6 +13,12 @@ Instruction decode_ppc(std::uint32_t word) {
     out.rb = static_cast<std::uint8_t>((word >> 11) & 0x1f);
 
     switch (opcode) {
+    case 21: // rlwinm
+        out.op = Op::RotateLeftWordImmediateMask;
+        out.shift = static_cast<std::uint8_t>((word >> 11) & 0x1f);
+        out.mask_begin = static_cast<std::uint8_t>((word >> 6) & 0x1f);
+        out.mask_end = static_cast<std::uint8_t>((word >> 1) & 0x1f);
+        break;
     case 7: // mulli
         out.op = Op::MultiplyImmediate;
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
@@ -76,6 +82,10 @@ std::string describe(const Instruction& i) {
         s << "addi r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::AddImmediateShifted:
         s << "addis r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
+    case Op::RotateLeftWordImmediateMask:
+        s << "rlwinm r" << unsigned(i.ra) << ", r" << unsigned(i.rt)
+          << ", " << unsigned(i.shift) << ", " << unsigned(i.mask_begin)
+          << ", " << unsigned(i.mask_end); break;
     case Op::MultiplyImmediate:
         s << "mulli r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::OrImmediate:
