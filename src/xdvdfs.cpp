@@ -99,6 +99,13 @@ std::vector<XdvdfsEntry> parse_root_entries(
     if (table_end > image.size())
         throw std::runtime_error("XDVDFS root directory table exceeds image bounds");
 
+    // Empty XDVDFS directory tables are represented by an all-0xFF
+    // first entry (both subtree links are 0xFFFF).
+    if (root_size >= 4 &&
+        le16(image, static_cast<std::size_t>(table_offset)) == 0xffffu &&
+        le16(image, static_cast<std::size_t>(table_offset) + 2) == 0xffffu)
+        return {};
+
     struct Frame { std::uint32_t offset; unsigned state; };
     std::vector<Frame> stack{{0, 0}};
     std::unordered_set<std::uint32_t> visited;
@@ -117,9 +124,9 @@ std::vector<XdvdfsEntry> parse_root_entries(
         const auto right = le16(image, absolute + 2);
 
         auto validate_child = [&](std::uint16_t link) -> std::uint32_t {
-            if (link == 0) return 0;
+            if (link == 0 || link == 0xffffu) return 0;
             const std::uint32_t child = std::uint32_t(link) * 4u;
-            if (child <= frame.offset || child > root_size || root_size - child < 14)
+            if (child > root_size || root_size - child < 14)
                 throw std::runtime_error("invalid XDVDFS subtree link");
             return child;
         };
