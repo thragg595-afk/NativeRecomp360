@@ -42,7 +42,23 @@ void set_cr_field(CpuState& state, unsigned field, std::uint32_t nibble) {
 } // namespace
 
 void Interpreter::step(CpuState& state) const {
-    const auto instruction = decode_ppc(load_be32(memory_, state.pc));
+    const auto read_word = [&](std::uint32_t address) {
+        if (guest_memory_) return guest_memory_->read32(address);
+        if (vector_memory_) return load_be32(*vector_memory_, address);
+        throw std::logic_error("interpreter has no memory backend");
+    };
+    const auto write_word = [&](std::uint32_t address, std::uint32_t value) {
+        if (guest_memory_) {
+            guest_memory_->write32(address, value);
+            return;
+        }
+        if (vector_memory_) {
+            store_be32(*vector_memory_, address, value);
+            return;
+        }
+        throw std::logic_error("interpreter has no memory backend");
+    };
+    const auto instruction = decode_ppc(read_word(state.pc));
     const std::uint32_t current_pc = state.pc;
     state.pc += 4;
 
@@ -82,11 +98,11 @@ void Interpreter::step(CpuState& state) const {
     case Op::XorImmediateShifted: state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ (unsigned_immediate(instruction) << 16); break;
     case Op::LoadWordZero: {
         const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
-        state.gpr[instruction.rt] = load_be32(memory_, address); break;
+        state.gpr[instruction.rt] = read_word(address); break;
     }
     case Op::StoreWord: {
         const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
-        store_be32(memory_, address, state.gpr[instruction.rt]); break;
+        write_word(address, state.gpr[instruction.rt]); break;
     }
     case Op::Add: state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb]; break;
     case Op::SubtractFrom: state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra]; break;
