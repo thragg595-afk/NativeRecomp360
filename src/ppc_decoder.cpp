@@ -105,6 +105,8 @@ Instruction decode_ppc(std::uint32_t word) {
             else if (spr == 9) out.op = Op::MoveToCountRegister;
             break;
         }
+        case 16: out.op = Op::BranchConditionalToLinkRegister; break; // bclr
+        case 528: out.op = Op::BranchConditionalToCountRegister; break; // bcctr
         case 87: out.op = Op::LoadByteZeroIndexed; break;   // lbzx
         case 279: out.op = Op::LoadHalfwordZeroIndexed; break; // lhzx
         case 343: out.op = Op::LoadHalfwordAlgebraicIndexed; break; // lhax
@@ -200,6 +202,8 @@ std::string describe(const Instruction& i) {
     case Op::NorRegister: s << "nor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::Branch: s << "b " << i.branch_target << (i.absolute ? " (absolute)" : "") << (i.link ? " (link)" : ""); break;
     case Op::BranchConditional: s << "bc " << unsigned(i.branch_options) << ", " << unsigned(i.condition_bit) << ", " << i.branch_target; break;
+    case Op::BranchConditionalToLinkRegister: s << "bclr " << unsigned(i.branch_options) << ", " << unsigned(i.condition_bit); break;
+    case Op::BranchConditionalToCountRegister: s << "bcctr " << unsigned(i.branch_options) << ", " << unsigned(i.condition_bit); break;
     case Op::Unsupported: s << "unsupported 0x" << std::hex << i.raw; break;
     }
     return s.str();
