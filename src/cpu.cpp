@@ -50,7 +50,7 @@ void Interpreter::step(CpuState& state) const {
     case Op::CompareImmediate: {
         const auto lhs = static_cast<std::int32_t>(state.gpr[instruction.ra]);
         const auto rhs = static_cast<std::int32_t>(instruction.immediate);
-        const std::uint32_t result = lhs < rhs ? 8u : (lhs > rhs ? 4u : 2u) |
+        const std::uint32_t result = (lhs < rhs ? 8u : (lhs > rhs ? 4u : 2u)) |
             ((state.xer >> 31) & 1u);
         set_cr_field(state, instruction.crfd, result);
         break;
@@ -58,7 +58,7 @@ void Interpreter::step(CpuState& state) const {
     case Op::CompareLogicalImmediate: {
         const auto lhs = state.gpr[instruction.ra];
         const auto rhs = unsigned_immediate(instruction);
-        const std::uint32_t result = lhs < rhs ? 8u : (lhs > rhs ? 4u : 2u) |
+        const std::uint32_t result = (lhs < rhs ? 8u : (lhs > rhs ? 4u : 2u)) |
             ((state.xer >> 31) & 1u);
         set_cr_field(state, instruction.crfd, result);
         break;
