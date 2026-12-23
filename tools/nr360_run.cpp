@@ -15,7 +15,7 @@ std::uint32_t parse_u32(const char* value, const char* label) {
     const std::string text(value);
     const auto* begin = text.data();
     const auto* end = begin + text.size();
-    const auto parsed = std::from_chars(begin, end, result, 0);
+    const auto parsed = std::from_chars(begin, end, result, 10);
     if (parsed.ec != std::errc{} || parsed.ptr != end)
         throw std::runtime_error(std::string("invalid ") + label);
     return result;
