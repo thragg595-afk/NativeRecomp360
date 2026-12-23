@@ -62,6 +62,20 @@ int main() {
     assert(word_at(arithmetic_x, 9) == 0x4b0903ebu); // sub w11, wzr, w9
     assert(word_at(arithmetic_x, 10) == 0xb9000e6bu);
 
+    // subf. and mullw. must update CR0 from their 32-bit results.
+    const auto record_arithmetic = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
+            (40u << 1) | 1u, // subf.
+        (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) |
+            (235u << 1) | 1u // mullw.
+    }, 0x3f80);
+    const auto cr_store = 0xb9000000u |
+        ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 12u;
+    unsigned record_cr_stores = 0;
+    for (std::size_t n = 0; n < record_arithmetic.size() / 4u; ++n)
+        if (word_at(record_arithmetic, n) == cr_store) ++record_cr_stores;
+    assert(record_cr_stores == 2u);
+
     const auto xer_load = 0xb9400000u |
         ((offsetof(nr360::CpuState, xer) / 4u) << 10) | (20u << 5) | 13u;
     const auto xer_store = 0xb9000000u |
