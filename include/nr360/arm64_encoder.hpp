@@ -30,7 +30,9 @@ public:
     void csel_w(unsigned rd, unsigned rn, unsigned rm, unsigned condition);
     void cset_w(unsigned rd, unsigned condition);
     void movz_w(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
+    void movz_x(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
     void movk_w(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
+    void movk_x(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
     void cmp_w(unsigned rn, unsigned rm);
     void ldr_w(unsigned rt, unsigned rn, unsigned byte_offset);
     void str_w(unsigned rt, unsigned rn, unsigned byte_offset);
@@ -40,6 +42,7 @@ public:
     // instruction address, as required by the AArch64 B/B.cond encodings.
     void patch_b(std::size_t instruction_index, std::int32_t byte_offset);
     void patch_b_cond(std::size_t instruction_index, std::int32_t byte_offset);
+    void blr_x(unsigned rn);
     void ret();
 
     const std::vector<std::uint8_t>& bytes() const noexcept { return bytes_; }
