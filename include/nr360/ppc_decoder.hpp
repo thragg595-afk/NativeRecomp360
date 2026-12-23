@@ -7,7 +7,7 @@ namespace nr360 {
 
 enum class Op {
     AddImmediate, AddImmediateShifted, AddImmediateCarry, AddImmediateCarryRecord, SubtractFromImmediateCarry, MultiplyImmediate,
-    CompareImmediate, CompareLogicalImmediate,
+    CompareImmediate, CompareLogicalImmediate, CompareRegister, CompareLogicalRegister,
     RotateLeftWordImmediateMask, RotateLeftWordImmediateInsert, RotateLeftWordRegisterMask,
     OrImmediate, OrImmediateShifted, XorImmediate, XorImmediateShifted,
     AndImmediate, AndImmediateShifted,
