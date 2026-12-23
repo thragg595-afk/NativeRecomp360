@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <mutex>
 #include <unordered_map>
 #include <vector>
@@ -30,6 +31,12 @@ public:
                        std::uint32_t guest_start_address,
                        const std::vector<std::uint32_t>& ppc_words);
 
+    // Runs one guest instruction per JIT dispatch, enforcing the budget even
+    // for self-branches and loops. Returns the number of completed instructions.
+    std::size_t run(CpuState& state, GuestMemory& memory,
+                    std::size_t instruction_budget,
+                    std::optional<std::uint32_t> stop_pc = std::nullopt);
+
     void clear_cache();
     std::size_t cached_blocks() const;
     static bool host_can_execute() noexcept;
@@ -38,7 +45,8 @@ private:
     struct Block;
     void execute_block_impl(CpuState& state, GuestMemory* memory,
                             std::uint32_t guest_start_address,
-                            const std::vector<std::uint32_t>& ppc_words);
+                            const std::vector<std::uint32_t>& ppc_words,
+                            bool force_branch_exit = false);
     std::size_t max_block_bytes_;
     mutable std::mutex mutex_;
     std::unordered_map<std::uint32_t, std::unique_ptr<Block>> blocks_;
