@@ -153,7 +153,7 @@ int main() {
     assert(lhzx_asm.find("rev16 w11, w11\n") != std::string::npos);
     Instruction lhax = lbzx; lhax.op = Op::LoadHalfwordAlgebraicIndexed;
     const auto lhax_asm = emit_arm64(lhax);
-    assert(lhax_asm.find("rev16 w11, w11\\n    sxth w11, w11\\n") != std::string::npos);
+    assert(lhax_asm.find("rev16 w11, w11\n    sxth w11, w11\n") != std::string::npos);
     Instruction lwzx = lbzx; lwzx.op = Op::LoadWordZeroIndexed;
     const auto lwzx_asm = emit_arm64(lwzx);
     assert(lwzx_asm.find("rev w11, w11\n") != std::string::npos);
@@ -248,7 +248,7 @@ int main() {
 
     Instruction lha{}; lha.op = Op::LoadHalfwordAlgebraic; lha.rt = 5; lha.ra = 6; lha.immediate = 2;
     const auto lha_asm = emit_arm64(lha);
-    assert(lha_asm.find("rev16 w11, w11\\n    sxth w11, w11\\n") != std::string::npos);
+    assert(lha_asm.find("rev16 w11, w11\n    sxth w11, w11\n") != std::string::npos);
 
     Instruction lhz{};
     lhz.op = Op::LoadHalfwordZero;
