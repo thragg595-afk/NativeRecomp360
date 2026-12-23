@@ -135,6 +135,7 @@ int main() {
         "    ldr w10, =-16\n"
         "    add w12, w9, w10\n"
         "    ldr w11, [x22, w12, uxtw]\n"
+        "    rev w11, w11\n"
         "    str w11, [x19, #20]\n");
 
     Instruction stw{};
@@ -145,6 +146,7 @@ int main() {
         "    ldr w10, =32\n"
         "    add w12, w9, w10\n"
         "    ldr w11, [x19, #28]\n"
+        "    rev w11, w11\n"
         "    str w11, [x22, w12, uxtw]\n");
 
 
