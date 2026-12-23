@@ -115,6 +115,12 @@ int main() {
     assert(add_record.op == nr360::Op::Add && add_record.record);
     assert(add.op == nr360::Op::Add && add.rt == 3 && add.ra == 4 && add.rb == 5);
 
+    const auto slw = nr360::decode_ppc(x_form(3, 4, 5, 24));
+    const auto srw = nr360::decode_ppc(x_form(6, 7, 8, 536));
+    assert(slw.op == nr360::Op::ShiftLeftWord && slw.rt == 3 && slw.ra == 4 && slw.rb == 5);
+    assert(srw.op == nr360::Op::ShiftRightWord && srw.rt == 6 && srw.ra == 7 && srw.rb == 8);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 24) | 1u).record);
+
     const auto subf = nr360::decode_ppc(x_form(6, 7, 8, 40));
     assert(subf.op == nr360::Op::SubtractFrom);
 
