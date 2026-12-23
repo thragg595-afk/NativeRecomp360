@@ -8,6 +8,7 @@ namespace nr360 {
 
 struct XdvdfsEntry {
     std::string name;
+    std::string path; // Relative path from the volume root; populated by recursive listing.
     std::uint32_t start_sector{};
     std::uint32_t size{};
     std::uint8_t attributes{};
@@ -25,5 +26,9 @@ struct XdvdfsVolume {
 // Supports known raw XISO and Xbox 360 XGD partition start offsets.
 // Does not bypass disc security, decrypt content, or launch executables.
 XdvdfsVolume parse_xdvdfs_volume(const std::vector<std::uint8_t>& image);
+
+// Return all entries, including nested directory contents, with root-relative paths.
+std::vector<XdvdfsEntry> list_xdvdfs_entries_recursive(
+    const std::vector<std::uint8_t>& image, const XdvdfsVolume& volume);
 
 } // namespace nr360
