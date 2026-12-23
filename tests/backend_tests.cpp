@@ -27,6 +27,17 @@ int main() {
         "    add w11, w9, w10\n"
         "    str w11, [x19, #0]\n");
 
+    Instruction rotate{};
+    rotate.op = Op::RotateLeftWordImmediateMask;
+    rotate.rt = 3; rotate.ra = 4; rotate.shift = 8;
+    rotate.mask_begin = 0; rotate.mask_end = 23;
+    assert(emit_arm64(rotate) ==
+        "    ldr w9, [x19, #12]\\n"
+        "    ror w10, w9, #24\\n"
+        "    mov w12, #4294967040\\n"
+        "    and w11, w10, w12\\n"
+        "    str w11, [x19, #16]\\n");
+
     Instruction mulli{};
     mulli.op = Op::MultiplyImmediate;
     mulli.rt = 6; mulli.ra = 7; mulli.immediate = -3;
