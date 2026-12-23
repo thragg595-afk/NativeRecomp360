@@ -129,6 +129,8 @@ int main() {
     assert(nr360::decode_ppc(x_form(3, 4, 5, 124)).op == nr360::Op::NorRegister);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 284)).op == nr360::Op::EquivalenceRegister);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 476)).op == nr360::Op::NandRegister);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 60)).op == nr360::Op::AndComplementRegister);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 412)).op == nr360::Op::OrComplementRegister);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 284) | 1u).record);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 476) | 1u).record);
 
