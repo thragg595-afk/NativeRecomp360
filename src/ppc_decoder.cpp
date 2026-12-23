@@ -37,7 +37,7 @@ Instruction decode_ppc(std::uint32_t word) {
         out.op = Op::MultiplyImmediate;
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
         break;
-    case 14: case 15: case 24: case 25: case 26: case 27: case 32: case 36:
+    case 14: case 15: case 24: case 25: case 26: case 27: case 32: case 34: case 36: case 38: case 40: case 44:
         switch (opcode) {
         case 14: out.op = Op::AddImmediate; break;
         case 15: out.op = Op::AddImmediateShifted; break;
@@ -46,7 +46,11 @@ Instruction decode_ppc(std::uint32_t word) {
         case 26: out.op = Op::XorImmediate; break;
         case 27: out.op = Op::XorImmediateShifted; break;
         case 32: out.op = Op::LoadWordZero; break;
-        default: out.op = Op::StoreWord; break;
+        case 34: out.op = Op::LoadByteZero; break;
+        case 36: out.op = Op::StoreWord; break;
+        case 38: out.op = Op::StoreByte; break;
+        case 40: out.op = Op::LoadHalfwordZero; break;
+        default: out.op = Op::StoreHalfword; break;
         }
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
         break;
@@ -115,6 +119,10 @@ std::string describe(const Instruction& i) {
     case Op::OrImmediateShifted: s << "oris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
     case Op::XorImmediate: s << "xori r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
     case Op::XorImmediateShifted: s << "xoris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::LoadByteZero: s << "lbz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::LoadHalfwordZero: s << "lhz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::StoreByte: s << "stb r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::StoreHalfword: s << "sth r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::LoadWordZero: s << "lwz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::StoreWord: s << "stw r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::Add: s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
