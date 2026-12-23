@@ -27,13 +27,23 @@ int main() {
         "    add w11, w9, w10\n"
         "    str w11, [x19, #0]\n");
 
-    Instruction or_immediate{};
-    or_immediate.op = Op::OrImmediate;
-    or_immediate.rt = 2; or_immediate.ra = 3; or_immediate.immediate = 0x1234;
-    assert(emit_arm64(or_immediate) ==
+    Instruction ori{};
+    ori.op = Op::OrImmediate;
+    ori.rt = 2; ori.ra = 3; ori.immediate = 0x1234;
+    assert(emit_arm64(ori) ==
         "    ldr w9, [x19, #8]\n"
         "    mov w10, #4660\n"
         "    orr w11, w9, w10\n"
+        "    str w11, [x19, #12]\n");
+
+    Instruction xoris{};
+    xoris.op = Op::XorImmediateShifted;
+    xoris.rt = 2; xoris.ra = 3; xoris.immediate = 1;
+    assert(emit_arm64(xoris) ==
+        "    ldr w9, [x19, #8]\n"
+        "    mov w10, #1\n"
+        "    lsl w10, w10, #16\n"
+        "    eor w11, w9, w10\n"
         "    str w11, [x19, #12]\n");
 
     Instruction unsupported{};
