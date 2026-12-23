@@ -62,6 +62,11 @@ int main() {
     assert(word_at(arithmetic_x, 9) == 0x4b0903ebu); // sub w11, wzr, w9
     assert(word_at(arithmetic_x, 10) == 0xb9000e6bu);
 
+    const auto xer_load = 0xb9400000u |
+        ((offsetof(nr360::CpuState, xer) / 4u) << 10) | (20u << 5) | 13u;
+    const auto xer_store = 0xb9000000u |
+        ((offsetof(nr360::CpuState, xer) / 4u) << 10) | (20u << 5) | 13u;
+
     const auto mullwo = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
             (235u << 1) | (1u << 10) // mullwo r3,r4,r5
@@ -236,10 +241,6 @@ int main() {
         (13u << 26) | (5u << 21) | (6u << 16) | 1u, // addic. r5,r6,1
         (8u << 26) | (7u << 21) | (8u << 16) | 0xfffeu // subfic r7,r8,-2
     }, 0x3fa8);
-    const auto xer_load = 0xb9400000u |
-        ((offsetof(nr360::CpuState, xer) / 4u) << 10) | (20u << 5) | 13u;
-    const auto xer_store = 0xb9000000u |
-        ((offsetof(nr360::CpuState, xer) / 4u) << 10) | (20u << 5) | 13u;
     bool saw_xer_load = false;
     bool saw_xer_store = false;
     for (std::size_t n = 0; n < xer_carry.size() / 4u; ++n) {
