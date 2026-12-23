@@ -85,4 +85,31 @@ int main() {
     assert((compare_state.cr >> 28) == 9u); // LT | XER[SO]
     compare_interpreter.step(compare_state);
     assert((compare_state.cr >> 28) == 5u); // unsigned GT | XER[SO]
+
+    const std::uint32_t bc_word = (16u << 26) | (12u << 21) | (2u << 16) | 8u | 1u;
+    std::vector<std::uint8_t> branch_memory(16);
+    branch_memory[0] = static_cast<std::uint8_t>(bc_word >> 24);
+    branch_memory[1] = static_cast<std::uint8_t>(bc_word >> 16);
+    branch_memory[2] = static_cast<std::uint8_t>(bc_word >> 8);
+    branch_memory[3] = static_cast<std::uint8_t>(bc_word);
+    nr360::Interpreter branch_interpreter(branch_memory);
+
+    nr360::CpuState taken{};
+    taken.cr = 1u << (31u - 2u);
+    branch_interpreter.step(taken);
+    assert(taken.pc == 8u && taken.lr == 4u);
+
+    nr360::CpuState not_taken{};
+    branch_interpreter.step(not_taken);
+    assert(not_taken.pc == 4u && not_taken.lr == 4u);
+
+    const std::uint32_t ctr_bc = (16u << 26) | (16u << 21) | 8u;
+    branch_memory[0] = static_cast<std::uint8_t>(ctr_bc >> 24);
+    branch_memory[1] = static_cast<std::uint8_t>(ctr_bc >> 16);
+    branch_memory[2] = static_cast<std::uint8_t>(ctr_bc >> 8);
+    branch_memory[3] = static_cast<std::uint8_t>(ctr_bc);
+    nr360::CpuState ctr_taken{};
+    ctr_taken.ctr = 2u;
+    branch_interpreter.step(ctr_taken);
+    assert(ctr_taken.ctr == 1u && ctr_taken.pc == 8u);
 }
