@@ -42,7 +42,7 @@ int main() {
     const auto unary = compiler.compile_block(
         {0x7c8328f8u, 0x7c830734u, 0x7c830774u, 0x7c830034u}, 0x3800);
     assert(unary.size() == 14u * 4u);
-    assert(word_at(unary, 2) == 0x2a09016bu); // orr w11, w11, w9? no: operand combine
+    assert(word_at(unary, 2) == 0x2a0a012bu); // orr w11, w9, w10
     assert(word_at(unary, 3) == 0x2a2b03ebu); // mvn w11, w11
     assert(word_at(unary, 6) == 0x13003d2bu); // sxth w11, w9
     assert(word_at(unary, 9) == 0x13001d2bu); // sxtb w11, w9
