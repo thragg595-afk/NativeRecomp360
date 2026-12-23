@@ -62,6 +62,19 @@ int main() {
     assert(word_at(arithmetic_x, 9) == 0x4b0903ebu); // sub w11, wzr, w9
     assert(word_at(arithmetic_x, 10) == 0xb9000e6bu);
 
+    const auto mullwo = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
+            (235u << 1) | (1u << 10) // mullwo r3,r4,r5
+    }, 0x3fc8);
+    bool mullwo_xer_load = false;
+    bool mullwo_xer_store = false;
+    for (std::size_t n = 0; n < mullwo.size() / 4u; ++n) {
+        mullwo_xer_load |= word_at(mullwo, n) == xer_load;
+        mullwo_xer_store |= word_at(mullwo, n) == xer_store;
+    }
+    assert(mullwo_xer_load && mullwo_xer_store);
+    assert(mullwo.size() > 8u * 4u);
+
     const auto unary = compiler.compile_block(
         {0x7c8328f8u, 0x7c830734u, 0x7c830774u, 0x7c830034u}, 0x3800);
     assert(unary.size() == 14u * 4u);
