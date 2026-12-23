@@ -2,19 +2,16 @@
 
 #include <bit>
 #include <stdexcept>
+#include <string>
 
 namespace nr360 {
 namespace {
-
 std::uint32_t load_be32(const std::vector<std::uint8_t>& mem, std::uint32_t address) {
     if ((address & 3u) != 0 || address > mem.size() || mem.size() - address < 4)
         throw std::out_of_range("PowerPC lwz address is unaligned or outside guest memory");
-    return (std::uint32_t(mem[address]) << 24) |
-           (std::uint32_t(mem[address + 1]) << 16) |
-           (std::uint32_t(mem[address + 2]) << 8) |
-            std::uint32_t(mem[address + 3]);
+    return (std::uint32_t(mem[address]) << 24) | (std::uint32_t(mem[address + 1]) << 16) |
+           (std::uint32_t(mem[address + 2]) << 8) | std::uint32_t(mem[address + 3]);
 }
-
 void store_be32(std::vector<std::uint8_t>& mem, std::uint32_t address, std::uint32_t value) {
     if ((address & 3u) != 0 || address > mem.size() || mem.size() - address < 4)
         throw std::out_of_range("PowerPC stw address is unaligned or outside guest memory");
@@ -23,26 +20,25 @@ void store_be32(std::vector<std::uint8_t>& mem, std::uint32_t address, std::uint
     mem[address + 2] = static_cast<std::uint8_t>(value >> 8);
     mem[address + 3] = static_cast<std::uint8_t>(value);
 }
-
 std::uint32_t base_register(const CpuState& s, std::uint8_t ra) {
     return ra == 0 ? 0u : s.gpr[ra];
 }
-
 std::uint32_t ppc_mask(unsigned begin, unsigned end) {
     std::uint32_t mask = 0;
     for (unsigned bit = 0; bit < 32; ++bit) {
-        const bool included = begin <= end
-            ? (bit >= begin && bit <= end)
-            : (bit >= begin || bit <= end);
+        const bool included = begin <= end ? (bit >= begin && bit <= end)
+                                           : (bit >= begin || bit <= end);
         if (included) mask |= (1u << (31u - bit));
     }
     return mask;
 }
-
-std::uint32_t unsigned_immediate(const Instruction& instruction) {
-    return static_cast<std::uint16_t>(instruction.immediate);
+std::uint32_t unsigned_immediate(const Instruction& i) {
+    return static_cast<std::uint16_t>(i.immediate);
 }
-
+void set_cr_field(CpuState& state, unsigned field, std::uint32_t nibble) {
+    const unsigned shift = 28u - field * 4u;
+    state.cr = (state.cr & ~(0xfu << shift)) | ((nibble & 0xfu) << shift);
+}
 } // namespace
 
 void Interpreter::step(CpuState& state) const {
@@ -51,96 +47,65 @@ void Interpreter::step(CpuState& state) const {
     state.pc += 4;
 
     switch (instruction.op) {
+    case Op::CompareImmediate: {
+        const auto lhs = static_cast<std::int32_t>(state.gpr[instruction.ra]);
+        const auto rhs = static_cast<std::int32_t>(instruction.immediate);
+        const std::uint32_t result = lhs < rhs ? 8u : (lhs > rhs ? 4u : 2u) |
+            ((state.xer >> 31) & 1u);
+        set_cr_field(state, instruction.crfd, result);
+        break;
+    }
+    case Op::CompareLogicalImmediate: {
+        const auto lhs = state.gpr[instruction.ra];
+        const auto rhs = unsigned_immediate(instruction);
+        const std::uint32_t result = lhs < rhs ? 8u : (lhs > rhs ? 4u : 2u) |
+            ((state.xer >> 31) & 1u);
+        set_cr_field(state, instruction.crfd, result);
+        break;
+    }
     case Op::AddImmediate:
-        state.gpr[instruction.rt] = base_register(state, instruction.ra) +
-                                    static_cast<std::int32_t>(instruction.immediate);
-        break;
+        state.gpr[instruction.rt] = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate); break;
     case Op::AddImmediateShifted:
-        state.gpr[instruction.rt] = base_register(state, instruction.ra) +
-                                    (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16);
-        break;
+        state.gpr[instruction.rt] = base_register(state, instruction.ra) + (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16); break;
     case Op::RotateLeftWordImmediateInsert: {
         const auto mask = ppc_mask(instruction.mask_begin, instruction.mask_end);
         const auto rotated = std::rotl(state.gpr[instruction.rt], instruction.shift);
-        state.gpr[instruction.ra] = (state.gpr[instruction.ra] & ~mask) | (rotated & mask);
-        break;
+        state.gpr[instruction.ra] = (state.gpr[instruction.ra] & ~mask) | (rotated & mask); break;
     }
     case Op::RotateLeftWordImmediateMask:
-        state.gpr[instruction.ra] = std::rotl(state.gpr[instruction.rt], instruction.shift) &
-            ppc_mask(instruction.mask_begin, instruction.mask_end);
-        break;
+        state.gpr[instruction.ra] = std::rotl(state.gpr[instruction.rt], instruction.shift) & ppc_mask(instruction.mask_begin, instruction.mask_end); break;
     case Op::MultiplyImmediate:
-        state.gpr[instruction.rt] = state.gpr[instruction.ra] *
-                                    static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate));
-        break;
-    case Op::OrImmediate:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] | unsigned_immediate(instruction);
-        break;
-    case Op::OrImmediateShifted:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] | (unsigned_immediate(instruction) << 16);
-        break;
-    case Op::XorImmediate:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ unsigned_immediate(instruction);
-        break;
-    case Op::XorImmediateShifted:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ (unsigned_immediate(instruction) << 16);
-        break;
+        state.gpr[instruction.rt] = state.gpr[instruction.ra] * static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)); break;
+    case Op::OrImmediate: state.gpr[instruction.ra] = state.gpr[instruction.rt] | unsigned_immediate(instruction); break;
+    case Op::OrImmediateShifted: state.gpr[instruction.ra] = state.gpr[instruction.rt] | (unsigned_immediate(instruction) << 16); break;
+    case Op::XorImmediate: state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ unsigned_immediate(instruction); break;
+    case Op::XorImmediateShifted: state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ (unsigned_immediate(instruction) << 16); break;
     case Op::LoadWordZero: {
-        const auto address = base_register(state, instruction.ra) +
-                             static_cast<std::int32_t>(instruction.immediate);
-        state.gpr[instruction.rt] = load_be32(memory_, address);
-        break;
+        const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
+        state.gpr[instruction.rt] = load_be32(memory_, address); break;
     }
     case Op::StoreWord: {
-        const auto address = base_register(state, instruction.ra) +
-                             static_cast<std::int32_t>(instruction.immediate);
-        store_be32(memory_, address, state.gpr[instruction.rt]);
-        break;
+        const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
+        store_be32(memory_, address, state.gpr[instruction.rt]); break;
     }
-    case Op::Add:
-        state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb];
-        break;
-    case Op::SubtractFrom:
-        state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra];
-        break;
-    case Op::MultiplyLowWord:
-        state.gpr[instruction.rt] = state.gpr[instruction.ra] * state.gpr[instruction.rb];
-        break;
-    case Op::Negate:
-        state.gpr[instruction.rt] = 0u - state.gpr[instruction.ra];
-        break;
+    case Op::Add: state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb]; break;
+    case Op::SubtractFrom: state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra]; break;
+    case Op::MultiplyLowWord: state.gpr[instruction.rt] = state.gpr[instruction.ra] * state.gpr[instruction.rb]; break;
+    case Op::Negate: state.gpr[instruction.rt] = 0u - state.gpr[instruction.ra]; break;
     case Op::ExtendSignHalfword:
-        state.gpr[instruction.ra] = static_cast<std::uint32_t>(
-            static_cast<std::int32_t>(static_cast<std::int16_t>(state.gpr[instruction.rt] & 0xffffu)));
-        break;
+        state.gpr[instruction.ra] = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(state.gpr[instruction.rt] & 0xffffu))); break;
     case Op::ExtendSignByte:
-        state.gpr[instruction.ra] = static_cast<std::uint32_t>(
-            static_cast<std::int32_t>(static_cast<std::int8_t>(state.gpr[instruction.rt] & 0xffu)));
-        break;
-    case Op::CountLeadingZerosWord:
-        state.gpr[instruction.rt] = static_cast<std::uint32_t>(std::countl_zero(state.gpr[instruction.ra]));
-        break;
-    case Op::OrRegister:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb];
-        break;
-    case Op::XorRegister:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ state.gpr[instruction.rb];
-        break;
-    case Op::AndRegister:
-        state.gpr[instruction.ra] = state.gpr[instruction.rt] & state.gpr[instruction.rb];
-        break;
-    case Op::NorRegister:
-        state.gpr[instruction.ra] = ~(state.gpr[instruction.rt] | state.gpr[instruction.rb]);
-        break;
+        state.gpr[instruction.ra] = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(state.gpr[instruction.rt] & 0xffu))); break;
+    case Op::CountLeadingZerosWord: state.gpr[instruction.rt] = static_cast<std::uint32_t>(std::countl_zero(state.gpr[instruction.ra])); break;
+    case Op::OrRegister: state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb]; break;
+    case Op::XorRegister: state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ state.gpr[instruction.rb]; break;
+    case Op::AndRegister: state.gpr[instruction.ra] = state.gpr[instruction.rt] & state.gpr[instruction.rb]; break;
+    case Op::NorRegister: state.gpr[instruction.ra] = ~(state.gpr[instruction.rt] | state.gpr[instruction.rb]); break;
     case Op::Branch:
         if (instruction.link) state.lr = current_pc + 4;
-        state.pc = instruction.absolute
-            ? instruction.branch_target
-            : current_pc + instruction.branch_target;
-        break;
+        state.pc = instruction.absolute ? instruction.branch_target : current_pc + instruction.branch_target; break;
     case Op::Unsupported:
-        throw std::runtime_error("Unsupported PowerPC instruction at guest PC " +
-                                 std::to_string(current_pc));
+        throw std::runtime_error("Unsupported PowerPC instruction at guest PC " + std::to_string(current_pc));
     }
 }
 
