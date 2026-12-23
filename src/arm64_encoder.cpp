@@ -222,7 +222,12 @@ void Arm64Encoder::patch_b_cond(std::size_t instruction_index, std::int32_t byte
     replace(instruction_index, (original & 0xff00001fu) | (imm19 << 5));
 }
 
-void Arm64Encoder::blr_x(unsigned rn) {\n    check_register(rn);\n    emit(0xd63f0000u | (rn << 5));\n}\n\nvoid Arm64Encoder::ret() {
+void Arm64Encoder::blr_x(unsigned rn) {
+    check_register(rn);
+    emit(0xd63f0000u | (rn << 5));
+}
+
+void Arm64Encoder::ret() {
     emit(0xd65f03c0u);
 }
 
