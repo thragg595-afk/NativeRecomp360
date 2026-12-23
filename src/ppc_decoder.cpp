@@ -13,6 +13,10 @@ Instruction decode_ppc(std::uint32_t word) {
     out.rb = static_cast<std::uint8_t>((word >> 11) & 0x1f);
 
     switch (opcode) {
+    case 7: // mulli
+        out.op = Op::MultiplyImmediate;
+        out.immediate = static_cast<std::int16_t>(word & 0xffff);
+        break;
     case 14: // addi
     case 15: // addis
     case 24: // ori
@@ -48,9 +52,12 @@ Instruction decode_ppc(std::uint32_t word) {
         switch (xo) {
         case 266: out.op = Op::Add; break;
         case 40:  out.op = Op::SubtractFrom; break;
+        case 235: out.op = Op::MultiplyLowWord; break;
+        case 104: out.op = Op::Negate; break;
         case 444: out.op = Op::OrRegister; break;
         case 316: out.op = Op::XorRegister; break;
         case 28:  out.op = Op::AndRegister; break;
+        case 124: out.op = Op::NorRegister; break;
         default: out.op = Op::Unsupported; break;
         }
         break;
@@ -69,6 +76,8 @@ std::string describe(const Instruction& i) {
         s << "addi r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::AddImmediateShifted:
         s << "addis r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
+    case Op::MultiplyImmediate:
+        s << "mulli r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::OrImmediate:
         s << "ori r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
     case Op::OrImmediateShifted:
@@ -85,12 +94,18 @@ std::string describe(const Instruction& i) {
         s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::SubtractFrom:
         s << "subf r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::MultiplyLowWord:
+        s << "mullw r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::Negate:
+        s << "neg r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
     case Op::OrRegister:
         s << "or r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::XorRegister:
         s << "xor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::AndRegister:
         s << "and r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::NorRegister:
+        s << "nor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::Branch:
         s << "b " << i.branch_target << (i.absolute ? " (absolute)" : "") << (i.link ? " (link)" : ""); break;
     case Op::Unsupported:
