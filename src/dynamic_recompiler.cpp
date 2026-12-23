@@ -2,6 +2,8 @@
 
 #include "nr360/jit_memory.hpp"
 #include "nr360/jit_memory_helpers.hpp"
+#include "nr360/guest_memory.hpp"
+#include "nr360/ppc_decoder.hpp"
 #include "nr360/ppc_to_arm64.hpp"
 
 #include <algorithm>
@@ -56,6 +58,7 @@ struct DynamicRecompiler::Block {
     explicit Block(std::size_t capacity) : memory(capacity) {}
 
     std::vector<std::uint32_t> source;
+    bool force_branch_exit{};
     JitMemory memory;
     EntryPoint entry{};
 };
@@ -80,20 +83,21 @@ void DynamicRecompiler::execute_block(
     CpuState& state,
     std::uint32_t guest_start_address,
     const std::vector<std::uint32_t>& ppc_words) {
-    execute_block_impl(state, nullptr, guest_start_address, ppc_words);
+    execute_block_impl(state, nullptr, guest_start_address, ppc_words, false);
 }
 
 void DynamicRecompiler::execute_block(
     CpuState& state, GuestMemory& memory,
     std::uint32_t guest_start_address,
     const std::vector<std::uint32_t>& ppc_words) {
-    execute_block_impl(state, &memory, guest_start_address, ppc_words);
+    execute_block_impl(state, &memory, guest_start_address, ppc_words, false);
 }
 
 void DynamicRecompiler::execute_block_impl(
     CpuState& state, GuestMemory* memory,
     std::uint32_t guest_start_address,
-    const std::vector<std::uint32_t>& ppc_words) {
+    const std::vector<std::uint32_t>& ppc_words,
+    bool force_branch_exit) {
     if (!host_can_execute())
         throw std::runtime_error("dynamic PowerPC recompilation execution requires an AArch64 host");
     if (ppc_words.empty())
@@ -101,13 +105,22 @@ void DynamicRecompiler::execute_block_impl(
 
     std::lock_guard<std::mutex> lock(mutex_);
     auto found = blocks_.find(guest_start_address);
-    if (found == blocks_.end() || found->second->source != ppc_words) {
-        auto code = make_callable_block(ppc_words, guest_start_address);
+    if (found == blocks_.end() || found->second->source != ppc_words ||
+        found->second->force_branch_exit != force_branch_exit) {
+        PpcToArm64 translator;
+        const auto body = translator.compile_block(ppc_words, guest_start_address,
+                                                    force_branch_exit);
+        std::vector<std::uint8_t> code;
+        code.reserve(sizeof(prologue) + body.size() + sizeof(epilogue));
+        for (const auto word : prologue) append_word(code, word);
+        code.insert(code.end(), body.begin(), body.end());
+        for (const auto word : epilogue) append_word(code, word);
         if (code.size() > max_block_bytes_)
             throw std::length_error("translated block exceeds dynamic recompiler capacity");
 
         auto block = std::make_unique<Block>(max_block_bytes_);
         block->source = ppc_words;
+        block->force_branch_exit = force_branch_exit;
         block->memory.write(0, code);
         block->memory.seal();
         block->entry = reinterpret_cast<EntryPoint>(
@@ -118,6 +131,27 @@ void DynamicRecompiler::execute_block_impl(
     clear_jit_memory_fault();
     found->second->entry(state.gpr.data(), &state, memory);
     rethrow_jit_memory_fault();
+}
+
+
+std::size_t DynamicRecompiler::run(
+    CpuState& state, GuestMemory& memory, std::size_t instruction_budget,
+    std::optional<std::uint32_t> stop_pc) {
+    if (!host_can_execute())
+        throw std::runtime_error("dynamic PowerPC recompilation execution requires an AArch64 host");
+
+    std::size_t executed = 0;
+    while (executed < instruction_budget) {
+        if (stop_pc && state.pc == *stop_pc) break;
+
+        // Fetch exactly one instruction. This deliberately makes every branch
+        // return to the dispatcher, so even a branch to itself consumes budget.
+        const std::uint32_t instruction_pc = state.pc;
+        const std::uint32_t word = memory.read32(instruction_pc);
+        execute_block_impl(state, &memory, instruction_pc, {word}, true);
+        ++executed;
+    }
+    return executed;
 }
 
 void DynamicRecompiler::clear_cache() {
