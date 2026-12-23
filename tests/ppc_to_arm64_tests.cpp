@@ -132,6 +132,26 @@ int main() {
     }
     assert(rotate_record_unsupported);
 
+    const auto extra_logic = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (284u << 1), // eqv r4,r3,r5
+        (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (476u << 1) // nand r7,r6,r8
+    }, 0x3f80);
+    assert(extra_logic.size() == 10u * 4u);
+    assert(word_at(extra_logic, 2) == 0x4a0a012bu); // eor w11,w9,w10
+    assert(word_at(extra_logic, 3) == 0x2a2b03ebu); // mvn w11,w11
+    assert(word_at(extra_logic, 7) == 0x0a0a012bu); // and w11,w9,w10
+    assert(word_at(extra_logic, 8) == 0x2a2b03ebu); // mvn w11,w11
+
+    bool logic_record_unsupported = false;
+    try {
+        (void)compiler.compile_block({
+            (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (284u << 1) | 1u
+        }, 0x3fc0);
+    } catch (const std::runtime_error&) {
+        logic_record_unsupported = true;
+    }
+    assert(logic_record_unsupported);
+
     // PPC effective addresses are 32-bit and wrap at 0xffffffff.
     // The branch at 0xfffffffc targets the second instruction at address 0.
     const auto wrapped_branch = compiler.compile_block(
