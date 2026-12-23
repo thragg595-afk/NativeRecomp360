@@ -5,7 +5,7 @@ Experimental C++20 research prototype for inspecting Xbox 360 disc/container str
 ## Current prototype
 
 - CMake-based C++20 project with automated Ubuntu builds and tests.
-- A limited 32-bit PowerPC decoder and interpreter, including selected integer arithmetic/logical instructions (including `subfic`, `addic`/`addic.`, and `addze` carry handling), byte/halfword/word memory operations, immediate compares, and unconditional/conditional branches.
+- A limited 32-bit PowerPC decoder and interpreter, including selected integer arithmetic/logical instructions (including `subfic`, `addic`/`addic.`, and `addze` carry handling), byte/halfword/word memory operations, immediate compares, and unconditional/conditional branches, and indirect conditional branches through LR/CTR (`bclr`/`bcctr`).
 - A bounded guest-memory abstraction with big-endian reads/writes and a configured maximum guest-memory capacity of 512 MiB. This is a software address-space limit, not a promise that a host device can allocate that amount.
 - An experimental AArch64 assembly-text emitter for selected instructions, including selected memory operations, compare operations, and branch-block labels/relocations.
 - An experimental dynamic AArch64 block cache that compiles supported PowerPC blocks on demand, allocates/seals native code memory, and invokes translated blocks using an AAPCS64 wrapper. It is gated to AArch64 hosts and depends on platform JIT permissions.
@@ -37,7 +37,7 @@ This is **not a working Xbox 360 emulator or commercial-game launcher**. It now 
 
 ### PowerPC and ARM64
 
-The implemented PowerPC instruction set is only a small subset and cannot run commercial games. Floating point, VMX128, broad condition-register semantics, exceptions, full 64-bit semantics, many branches, and numerous common instructions remain unsupported.
+The implemented PowerPC instruction set is only a small subset and cannot run commercial games. Floating point, VMX128, broad condition-register semantics, exceptions, full 64-bit semantics, many branches, and numerous common instructions remain unsupported. The interpreter models `bclr` and `bcctr`; the AArch64 machine-code backend does not yet lower indirect branches and rejects them explicitly.
 
 The assembly-text emitter remains available for a broader experimental subset, including selected memory, rotate, compare, carry, and conditional-branch operations. The machine-code backend deliberately rejects instructions outside its implemented subset. The machine-code translator emits raw AArch64 bytes directly for its narrower documented subset and resolves branches only when their targets are inside the same compiled block. The dynamic recompiler invokes cached blocks on AArch64 hosts, but this path has not been validated against real Xbox 360 binaries. It does not provide external branch stubs, conditional-branch lowering, CR/XER semantics, guest-memory mapping in the generated-code ABI, or a complete Xbox ABI/runtime.
 
