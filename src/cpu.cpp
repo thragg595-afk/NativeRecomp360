@@ -1,5 +1,6 @@
 #include "nr360/cpu.hpp"
 
+#include <bit>
 #include <stdexcept>
 
 namespace nr360 {
@@ -27,6 +28,17 @@ std::uint32_t base_register(const CpuState& s, std::uint8_t ra) {
     return ra == 0 ? 0u : s.gpr[ra];
 }
 
+std::uint32_t ppc_mask(unsigned begin, unsigned end) {
+    std::uint32_t mask = 0;
+    for (unsigned bit = 0; bit < 32; ++bit) {
+        const bool included = begin <= end
+            ? (bit >= begin && bit <= end)
+            : (bit >= begin || bit <= end);
+        if (included) mask |= (1u << (31u - bit));
+    }
+    return mask;
+}
+
 std::uint32_t unsigned_immediate(const Instruction& instruction) {
     return static_cast<std::uint16_t>(instruction.immediate);
 }
@@ -46,6 +58,10 @@ void Interpreter::step(CpuState& state) const {
     case Op::AddImmediateShifted:
         state.gpr[instruction.rt] = base_register(state, instruction.ra) +
                                     (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16);
+        break;
+    case Op::RotateLeftWordImmediateMask:
+        state.gpr[instruction.ra] = std::rotl(state.gpr[instruction.rt], instruction.shift) &
+            ppc_mask(instruction.mask_begin, instruction.mask_end);
         break;
     case Op::MultiplyImmediate:
         state.gpr[instruction.rt] = state.gpr[instruction.ra] *
