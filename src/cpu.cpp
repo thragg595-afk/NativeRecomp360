@@ -254,6 +254,31 @@ void Interpreter::step(CpuState& state) const {
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
         break;
     }
+    case Op::AddCarry:
+    case Op::AddExtended: {
+        const std::uint64_t carry_in = instruction.op == Op::AddExtended
+            ? ((state.xer >> 29) & 1u) : 0u;
+        const std::uint64_t sum = std::uint64_t(state.gpr[instruction.ra]) +
+                                  state.gpr[instruction.rb] + carry_in;
+        state.gpr[instruction.rt] = static_cast<std::uint32_t>(sum);
+        state.xer = (state.xer & ~(1u << 29)) |
+                    ((sum >> 32) ? (1u << 29) : 0u);
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        break;
+    }
+    case Op::SubtractFromCarry:
+    case Op::SubtractFromExtended: {
+        const std::uint32_t lhs = state.gpr[instruction.rb];
+        const std::uint32_t rhs = state.gpr[instruction.ra];
+        const std::uint32_t carry_in = instruction.op == Op::SubtractFromExtended
+            ? ((state.xer >> 29) & 1u) : 1u;
+        state.gpr[instruction.rt] = lhs - rhs - 1u + carry_in;
+        const bool carry_out = carry_in != 0 ? lhs >= rhs : lhs > rhs;
+        state.xer = (state.xer & ~(1u << 29)) |
+                    (carry_out ? (1u << 29) : 0u);
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        break;
+    }
     case Op::Add:
         state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb];
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
