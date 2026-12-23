@@ -12,7 +12,7 @@
 namespace nr360 {
 
 // Runtime block cache for the currently supported PPC-to-AArch64 subset.
-// The generated entry receives a pointer to CpuState::gpr in x0.
+// The generated entry receives CpuState::gpr in x0 and CpuState* in x1.
 class DynamicRecompiler {
 public:
     explicit DynamicRecompiler(std::size_t max_block_bytes = 64 * 1024);
