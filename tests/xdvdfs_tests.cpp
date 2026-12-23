@@ -116,6 +116,43 @@ int main() {
     assert(tree_volume.root_entries[1].name == "t");
     assert(tree_volume.root_entries[2].name == "z");
 
+
+    // Recursive listing descends into a child directory and preserves paths.
+    std::vector<std::uint8_t> nested(36 * sector, 0);
+    for (std::size_t i = 0; i < 20; ++i) {
+        nested[descriptor + i] = static_cast<std::uint8_t>(magic[i]);
+        nested[descriptor + 0x7ec + i] = static_cast<std::uint8_t>(magic[i]);
+    }
+    nested[descriptor + 0x14] = 33;
+    nested[descriptor + 0x18] = 20;
+    const std::size_t nested_root = 33 * sector;
+    put32 = put32; // keep the local little-endian writer available below
+    nested[nested_root + 4] = 34; // subdirectory table at sector 34
+    nested[nested_root + 8] = 20; // directory table size
+    nested[nested_root + 12] = 0x10;
+    nested[nested_root + 13] = 3;
+    nested[nested_root + 14] = 's';
+    nested[nested_root + 15] = 'u';
+    nested[nested_root + 16] = 'b';
+
+    const std::size_t child_table = 34 * sector;
+    nested[child_table + 4] = 35; // file data at sector 35
+    nested[child_table + 8] = 4;
+    nested[child_table + 12] = 0x80;
+    nested[child_table + 13] = 4;
+    nested[child_table + 14] = 't';
+    nested[child_table + 15] = 'e';
+    nested[child_table + 16] = 's';
+    nested[child_table + 17] = 't';
+
+    const auto nested_volume = parse_xdvdfs_volume(nested);
+    const auto recursive_entries = list_xdvdfs_entries_recursive(nested, nested_volume);
+    assert(recursive_entries.size() == 2);
+    assert(recursive_entries[0].path == "sub");
+    assert(recursive_entries[0].is_directory);
+    assert(recursive_entries[1].path == "sub/test");
+    assert(!recursive_entries[1].is_directory);
+
     // A non-empty root table that points beyond the image must be rejected.
     image[descriptor + 0x14] = 100;
     image[descriptor + 0x18] = 0x00;
