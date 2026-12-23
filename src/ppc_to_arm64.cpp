@@ -43,6 +43,44 @@ void store_cpu_field(Arm64Encoder& out, std::size_t offset, unsigned host_reg) {
     out.str_w(host_reg, 20, static_cast<unsigned>(offset));
 }
 
+void write_cr_field_from_flags(Arm64Encoder& out, unsigned cr_field,
+                               int lt_condition, unsigned gt_condition,
+                               unsigned eq_condition) {
+    if (cr_field > 7) throw std::invalid_argument("invalid PowerPC CR field");
+    if (lt_condition < 0) out.movz_w(9, 0);
+    else {
+        out.cset_w(9, static_cast<unsigned>(lt_condition));
+        out.movz_w(14, 8);
+        out.mul_w(9, 9, 14);
+    }
+    out.cset_w(10, gt_condition);
+    out.movz_w(14, 4);
+    out.mul_w(10, 10, 14);
+    out.orr_w(11, 9, 10);
+    out.cset_w(10, eq_condition);
+    out.movz_w(14, 2);
+    out.mul_w(10, 10, 14);
+    out.orr_w(11, 11, 10);
+
+    // Copy XER[SO] into the low bit of the CR field.
+    load_cpu_field(out, offsetof(CpuState, xer), 10);
+    out.movz_w(14, 31);
+    out.lsrv_w(10, 10, 14);
+    out.movz_w(14, 1);
+    out.and_w(10, 10, 14);
+    out.orr_w(11, 11, 10);
+
+    const unsigned shift = (7u - cr_field) * 4u;
+    out.movz_w(14, static_cast<std::uint16_t>(shift));
+    out.lslv_w(11, 11, 14);
+    const std::uint32_t keep_mask = ~(0x0fu << shift);
+    emit_u32(out, 13, keep_mask);
+    load_cpu_field(out, offsetof(CpuState, cr), 12);
+    out.and_w(12, 12, 13);
+    out.orr_w(12, 12, 11);
+    store_cpu_field(out, offsetof(CpuState, cr), 12);
+}
+
 std::uint32_t branch_destination(const Instruction& instruction,
                                  std::uint32_t guest_pc) {
     if (instruction.absolute) return instruction.branch_target;
@@ -66,6 +104,43 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
                       std::uint32_t guest_pc,
                       std::vector<std::pair<std::size_t, std::uint32_t>>& branches) {
     switch (i.op) {
+    case Op::CompareImmediate:
+    case Op::CompareLogicalImmediate:
+    case Op::CompareRegister:
+    case Op::CompareLogicalRegister: {
+        if (i.op == Op::CompareImmediate || i.op == Op::CompareLogicalImmediate) {
+            load_gpr(out, i.ra, 9);
+            const std::uint32_t immediate =
+                i.op == Op::CompareImmediate
+                    ? static_cast<std::uint32_t>(static_cast<std::int32_t>(i.immediate))
+                    : static_cast<std::uint16_t>(i.immediate);
+            emit_u32(out, 10, immediate);
+        } else {
+            load_gpr(out, i.ra, 9);
+            load_gpr(out, i.rb, 10);
+        }
+        out.cmp_w(9, 10);
+        const bool logical = i.op == Op::CompareLogicalImmediate ||
+                             i.op == Op::CompareLogicalRegister;
+        write_cr_field_from_flags(out, i.crfd,
+                                  logical ? 3 : 11,
+                                  logical ? 8 : 12,
+                                  0);
+        return;
+    }
+    case Op::AndImmediate:
+    case Op::AndImmediateShifted: {
+        load_gpr(out, i.rt, 9);
+        std::uint32_t immediate = static_cast<std::uint16_t>(i.immediate);
+        if (i.op == Op::AndImmediateShifted) immediate <<= 16;
+        emit_u32(out, 10, immediate);
+        out.and_w(11, 9, 10);
+        store_gpr(out, i.ra, 11);
+        out.cmp_w(11, 31);
+        // andi. / andis. are logical record forms and always update CR0.
+        write_cr_field_from_flags(out, 0, -1, 1, 0);
+        return;
+    }
     case Op::AddImmediate:
     case Op::AddImmediateShifted: {
         if (i.ra == 0) out.movz_w(9, 0);
