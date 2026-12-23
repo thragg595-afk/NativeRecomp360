@@ -24,9 +24,10 @@ int main() {
     encoder.b(16);                   // b +16
     encoder.b_cond(8, 0);             // b.eq +8
     encoder.ret();
+    encoder.cset_w(10, 11); // cset w10, lt
 
     const auto& words = encoder.words();
-    assert(words.size() == 18);
+    assert(words.size() == 19);
     assert(words[0] == 0x0b020020u);
     assert(words[1] == 0x4b050083u);
     assert(words[2] == 0x1b087ce6u);
@@ -45,6 +46,7 @@ int main() {
     assert(words[15] == 0x14000004u);
     assert(words[16] == 0x54000040u);
     assert(words[17] == 0xd65f03c0u);
+    assert(words[18] == 0x1a9fafeau); // cset w10, lt
 
     const auto& bytes = encoder.bytes();
     assert(bytes.size() == words.size() * 4);
