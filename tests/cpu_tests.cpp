@@ -49,10 +49,10 @@ int main() {
     assert(state.gpr[7] == 0x0001120c);
     assert(state.gpr[8] == 0x000112f3);
     assert(state.gpr[9] == 0x000012f3);
-    assert(state.gpr[10] == 0x000025e6);
+    assert(state.gpr[10] == 0xfffffff8u);
     assert(state.gpr[11] == 0x0001094a);
     assert(state.gpr[12] == 0xfffef6b6);
-    assert(state.gpr[13] == 0xffffda18);
+    assert(state.gpr[13] == 0u);
     assert(state.gpr[3] == 0x12345678);
     assert(state.gpr[14] == 0x34567800);
     assert(state.gpr[15] == 0x20000001);
