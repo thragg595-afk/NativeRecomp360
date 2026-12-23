@@ -36,4 +36,11 @@ int main(){
  try { auto bad=bytes; put32(bad,32,0xffffffffu); (void)nr360::parse_xex2_import_libraries(bad,header); }
  catch(const std::runtime_error&){rejected=true;}
  assert(rejected);
+ rejected=false;
+ try {
+  auto bad=bytes;
+  put32(bad,40,0xffffffffu);
+  (void)nr360::parse_xex2_import_libraries(bad,header);
+ } catch(const std::runtime_error&){rejected=true;}
+ assert(rejected);
 }
