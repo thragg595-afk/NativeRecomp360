@@ -186,16 +186,16 @@ std::string emit_arm64(const Instruction& i) {
     }
     case Op::LoadWordZero:
     case Op::StoreWord: {
-        if (i.ra == 0) out << "    mov w9, wzr\\n";
+        if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
-        out << "    mov w10, #" << i.immediate << "\\n"
-            << "    add w12, w9, w10\\n";
+        out << "    mov w10, #" << i.immediate << "\n"
+            << "    add w12, w9, w10\n";
         if (i.op == Op::LoadWordZero) {
-            out << "    ldr w11, [x22, w12, uxtw]\\n";
+            out << "    ldr w11, [x22, w12, uxtw]\n";
             store_gpr(out, i.rt, "w11");
         } else {
             load_gpr(out, i.rt, "w11");
-            out << "    str w11, [x22, w12, uxtw]\\n";
+            out << "    str w11, [x22, w12, uxtw]\n";
         }
         break;
     }
