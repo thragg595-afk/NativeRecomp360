@@ -6,7 +6,7 @@
 namespace nr360 {
 
 // Encodes the explicitly supported PowerPC integer subset as AArch64 machine
-// code. Guest GPRs live in a 32-word array addressed by x19.
+// code. Guest GPRs are addressed through x19; x20 points to the CpuState containing special registers.
 // This is a block translator, not a complete Xbox 360 JIT.
 class PpcToArm64 {
 public:
