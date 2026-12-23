@@ -16,6 +16,18 @@ int main() {
     assert(ori.op == nr360::Op::OrImmediate);
     assert(ori.rt == 3 && ori.ra == 4 && static_cast<std::uint16_t>(ori.immediate) == 0x1234);
 
+    const auto oris = nr360::decode_ppc(0x64641234u);
+    assert(oris.op == nr360::Op::OrImmediateShifted);
+    assert(oris.rt == 3 && oris.ra == 4 && static_cast<std::uint16_t>(oris.immediate) == 0x1234);
+
+    const auto xori = nr360::decode_ppc(0x68831234u);
+    assert(xori.op == nr360::Op::XorImmediate);
+    assert(xori.rt == 4 && xori.ra == 3);
+
+    const auto xoris = nr360::decode_ppc(0x6c831234u);
+    assert(xoris.op == nr360::Op::XorImmediateShifted);
+    assert(xoris.rt == 4 && xoris.ra == 3);
+
     const auto lwz = nr360::decode_ppc((32u << 26) | (7u << 21) | (4u << 16) | 0xfffcu);
     assert(lwz.op == nr360::Op::LoadWordZero && lwz.rt == 7 && lwz.ra == 4 && lwz.immediate == -4);
 
