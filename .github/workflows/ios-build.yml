@@ -1,4 +1,4 @@
-name: iOS build
+name: NativeRecomp360 CI
 
 on:
   workflow_dispatch:
@@ -9,34 +9,22 @@ permissions:
   contents: read
 
 jobs:
-  inspect-and-build:
+  macos-build-and-test:
     runs-on: macos-26
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Check for an iOS Xcode project
-        id: project
-        shell: bash
-        run: |
-          project="$(find . -maxdepth 4 -name '*.xcodeproj' -print -quit)"
-          workspace="$(find . -maxdepth 4 -name '*.xcworkspace' -print -quit)"
-          if [ -n "$workspace" ]; then
-            echo "kind=workspace" >> "$GITHUB_OUTPUT"
-            echo "path=$workspace" >> "$GITHUB_OUTPUT"
-          elif [ -n "$project" ]; then
-            echo "kind=project" >> "$GITHUB_OUTPUT"
-            echo "path=$project" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::No Xcode project found. Add the iOS app source and an .xcodeproj or .xcworkspace before building."
-            exit 1
-          fi
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: List build schemes
-        shell: bash
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Report iOS packaging status
         run: |
-          if [ "${{ steps.project.outputs.kind }}" = "workspace" ]; then
-            xcodebuild -list -workspace "${{ steps.project.outputs.path }}"
-          else
-            xcodebuild -list -project "${{ steps.project.outputs.path }}"
-          fi
+          echo "C++ prototype built and tested."
+          echo "No iOS app target or IPA packaging is present yet."
