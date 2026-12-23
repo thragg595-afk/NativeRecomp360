@@ -68,6 +68,15 @@ int main() {
     assert(cntlzw.op == nr360::Op::CountLeadingZerosWord && cntlzw.rt == 21 && cntlzw.ra == 22);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 124)).op == nr360::Op::NorRegister);
 
+    const auto cmpi = nr360::decode_ppc((11u << 26) | (2u << 23) | (7u << 16) | 0xfffeu);
+    assert(cmpi.op == nr360::Op::CompareImmediate);
+    assert(cmpi.crfd == 2 && cmpi.ra == 7 && cmpi.immediate == -2);
+
+    const auto cmpli = nr360::decode_ppc((10u << 26) | (3u << 23) | (9u << 16) | 0xfffeu);
+    assert(cmpli.op == nr360::Op::CompareLogicalImmediate);
+    assert(cmpli.crfd == 3 && cmpli.ra == 9);
+    assert(static_cast<std::uint16_t>(cmpli.immediate) == 0xfffeu);
+
     const auto unsupported = nr360::decode_ppc(0xffffffffu);
     assert(unsupported.op == nr360::Op::Unsupported);
 }
