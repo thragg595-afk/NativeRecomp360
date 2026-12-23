@@ -41,12 +41,16 @@ std::uint8_t GuestMemory::read8(std::uint32_t address) const {
 }
 
 std::uint16_t GuestMemory::read16(std::uint32_t address) const {
+    if ((address & 1u) != 0)
+        throw std::out_of_range("guest halfword read is unaligned");
     const auto p = checked_offset(address, 2);
     return static_cast<std::uint16_t>((std::uint16_t(bytes_[p]) << 8) |
                                       std::uint16_t(bytes_[p + 1]));
 }
 
 std::uint32_t GuestMemory::read32(std::uint32_t address) const {
+    if ((address & 3u) != 0)
+        throw std::out_of_range("guest word read is unaligned");
     const auto p = checked_offset(address, 4);
     return (std::uint32_t(bytes_[p]) << 24) |
            (std::uint32_t(bytes_[p + 1]) << 16) |
@@ -59,12 +63,16 @@ void GuestMemory::write8(std::uint32_t address, std::uint8_t value) {
 }
 
 void GuestMemory::write16(std::uint32_t address, std::uint16_t value) {
+    if ((address & 1u) != 0)
+        throw std::out_of_range("guest halfword write is unaligned");
     const auto p = checked_offset(address, 2);
     bytes_[p] = static_cast<std::uint8_t>(value >> 8);
     bytes_[p + 1] = static_cast<std::uint8_t>(value);
 }
 
 void GuestMemory::write32(std::uint32_t address, std::uint32_t value) {
+    if ((address & 3u) != 0)
+        throw std::out_of_range("guest word write is unaligned");
     const auto p = checked_offset(address, 4);
     bytes_[p] = static_cast<std::uint8_t>(value >> 24);
     bytes_[p + 1] = static_cast<std::uint8_t>(value >> 16);
