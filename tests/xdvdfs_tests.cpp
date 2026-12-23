@@ -56,6 +56,65 @@ int main() {
     }
     assert(rejected);
 
+    // An empty directory table uses 0xFFFF subtree sentinels.
+    std::vector<std::uint8_t> empty_table(34 * sector, 0);
+    for (std::size_t i = 0; i < 20; ++i) {
+        empty_table[descriptor + i] = static_cast<std::uint8_t>(magic[i]);
+        empty_table[descriptor + 0x7ec + i] = static_cast<std::uint8_t>(magic[i]);
+    }
+    empty_table[descriptor + 0x14] = 33;
+    empty_table[descriptor + 0x18] = 0x00;
+    empty_table[descriptor + 0x19] = 0x08;
+    std::fill(empty_table.begin() + 33 * sector,
+              empty_table.begin() + 33 * sector + 4, 0xff);
+    const auto empty_volume = parse_xdvdfs_volume(empty_table);
+    assert(empty_volume.root_entries.empty());
+
+    // Child nodes need not appear after their parent in the directory table.
+    std::vector<std::uint8_t> tree(36 * sector, 0);
+    for (std::size_t i = 0; i < 20; ++i) {
+        tree[descriptor + i] = static_cast<std::uint8_t>(magic[i]);
+        tree[descriptor + 0x7ec + i] = static_cast<std::uint8_t>(magic[i]);
+    }
+    tree[descriptor + 0x14] = 33;
+    tree[descriptor + 0x18] = 48;
+    const std::size_t table = 33 * sector;
+    auto put16 = [&](std::size_t p, std::uint16_t v) {
+        tree[p] = static_cast<std::uint8_t>(v & 0xff);
+        tree[p + 1] = static_cast<std::uint8_t>(v >> 8);
+    };
+    auto put32 = [&](std::size_t p, std::uint32_t v) {
+        for (unsigned i = 0; i < 4; ++i)
+            tree[p + i] = static_cast<std::uint8_t>(v >> (8 * i));
+    };
+    // Root "m" points right to "z" at byte 32; "z" points left
+    // to "t" at byte 16. This valid tree has a child before its parent.
+    put16(table + 2, 8);
+    put32(table + 4, 35);
+    put32(table + 8, 4);
+    tree[table + 12] = 0x80;
+    tree[table + 13] = 1;
+    tree[table + 14] = 'm';
+
+    put16(table + 32, 4);
+    put32(table + 36, 35);
+    put32(table + 40, 4);
+    tree[table + 44] = 0x80;
+    tree[table + 45] = 1;
+    tree[table + 46] = 'z';
+
+    put32(table + 20, 35);
+    put32(table + 24, 4);
+    tree[table + 28] = 0x80;
+    tree[table + 29] = 1;
+    tree[table + 30] = 't';
+
+    const auto tree_volume = parse_xdvdfs_volume(tree);
+    assert(tree_volume.root_entries.size() == 3);
+    assert(tree_volume.root_entries[0].name == "t");
+    assert(tree_volume.root_entries[1].name == "m");
+    assert(tree_volume.root_entries[2].name == "z");
+
     // A non-empty root table that points beyond the image must be rejected.
     image[descriptor + 0x14] = 100;
     image[descriptor + 0x18] = 0x00;
