@@ -64,6 +64,32 @@ int main() {
     assert(word_at(unary, 9) == 0x13001d2bu); // sxtb w11, w9
     assert(word_at(unary, 12) == 0x5ac0112bu); // clz w11, w9
 
+    // Exercise every currently lowered D-form arithmetic/logical immediate
+    // family, including signed immediates and the RA=0 addis special case.
+    const auto immediate_families = compiler.compile_block({
+        (15u << 26) | (3u << 21) | 0xffffu, // addis r3,r0,-1
+        (7u << 26) | (5u << 21) | (6u << 16) | 0xfffdu, // mulli r5,r6,-3
+        (25u << 26) | (8u << 21) | (7u << 16) | 0x1234u, // oris r7,r8,0x1234
+        (26u << 26) | (10u << 21) | (9u << 16) | 0x5678u, // xori r9,r10,0x5678
+        (27u << 26) | (12u << 21) | (11u << 16) | 0x9abcu // xoris r11,r12,0x9abc
+    }, 0x3c00);
+    assert(immediate_families.size() == 25u * 4u);
+    assert(word_at(immediate_families, 0) == 0x52800009u); // addis RA=0 uses zero
+    assert(word_at(immediate_families, 3) == 0x0b0a012bu); // addis addition
+    assert(word_at(immediate_families, 4) == 0xb9000e6bu); // addis destination r3
+    assert(word_at(immediate_families, 5) == 0xb9401a69u); // mulli source r6
+    assert(word_at(immediate_families, 8) == 0x1b0a7d2bu); // mulli
+    assert(word_at(immediate_families, 9) == 0xb900166bu); // mulli destination r5
+    assert(word_at(immediate_families, 10) == 0xb9402269u); // oris source r8
+    assert(word_at(immediate_families, 13) == 0x2a0a012bu); // oris
+    assert(word_at(immediate_families, 14) == 0xb900126bu); // oris destination r7
+    assert(word_at(immediate_families, 15) == 0xb9402a69u); // xori source r10
+    assert(word_at(immediate_families, 18) == 0x4a0a012bu); // xori
+    assert(word_at(immediate_families, 19) == 0xb900266bu); // xori destination r9
+    assert(word_at(immediate_families, 20) == 0xb9403269u); // xoris source r12
+    assert(word_at(immediate_families, 23) == 0x4a0a012bu); // xoris
+    assert(word_at(immediate_families, 24) == 0xb9002a6bu); // xoris destination r11
+
     bool unsupported = false;
     try {
         (void)compiler.compile_block({0xffffffffu}, 0x4000);
