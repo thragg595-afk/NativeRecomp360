@@ -33,6 +33,12 @@ Instruction decode_ppc(std::uint32_t word) {
         out.mask_end = static_cast<std::uint8_t>((word >> 1) & 0x1f);
         out.record = (word & 1u) != 0;
         break;
+    case 23: // rlwnm
+        out.op = Op::RotateLeftWordRegisterMask;
+        out.mask_begin = static_cast<std::uint8_t>((word >> 6) & 0x1f);
+        out.mask_end = static_cast<std::uint8_t>((word >> 1) & 0x1f);
+        out.record = (word & 1u) != 0;
+        break;
     case 21: // rlwinm
         out.op = Op::RotateLeftWordImmediateMask;
         out.shift = static_cast<std::uint8_t>((word >> 11) & 0x1f);
@@ -173,6 +179,8 @@ std::string describe(const Instruction& i) {
     case Op::AddImmediateShifted: s << "addis r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::RotateLeftWordImmediateInsert:
         s << "rlwimi r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << unsigned(i.shift) << ", " << unsigned(i.mask_begin) << ", " << unsigned(i.mask_end); break;
+    case Op::RotateLeftWordRegisterMask:
+        s << "rlwnm r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb) << ", " << unsigned(i.mask_begin) << ", " << unsigned(i.mask_end); break;
     case Op::RotateLeftWordImmediateMask:
         s << "rlwinm r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << unsigned(i.shift) << ", " << unsigned(i.mask_begin) << ", " << unsigned(i.mask_end); break;
     case Op::MultiplyImmediate: s << "mulli r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
