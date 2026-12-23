@@ -2,6 +2,7 @@
 #include "nr360/cpu.hpp"
 
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <vector>
@@ -206,10 +207,10 @@ int main() {
            (0xb9000000u | ((offsetof(nr360::CpuState, ctr) / 4u) << 10) | (20u << 5) | 9u));
 
     // A linked branch records the guest return address in CpuState::lr.
-    const auto linked_branch = compiler.compile_block({0x48000005u}, 0x4100);
+    const auto linked_branch = compiler.compile_block({0x48000001u}, 0x4100);
     assert(linked_branch.size() == 4u * 4u);
-    assert(word_at(linked_branch, 0) == 0x52802009u); // movz w9, #0x4104
-    assert(word_at(linked_branch, 1) == 0x72a08209u); // movk w9, #0x4104 high half
+    assert(word_at(linked_branch, 0) == 0x52882089u); // movz w9, #0x4104
+    assert(word_at(linked_branch, 1) == 0x72a00009u); // movk w9, #0, lsl #16
     assert(word_at(linked_branch, 2) ==
            (0xb9000000u | ((offsetof(nr360::CpuState, lr) / 4u) << 10) | (20u << 5) | 9u));
     assert(word_at(linked_branch, 3) == 0x14000000u); // b to the block's own address
