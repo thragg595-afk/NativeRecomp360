@@ -384,6 +384,30 @@ int main() {
     assert(wrapped_branch.size() == 6u * 4u);
     assert(word_at(wrapped_branch, 0) == 0x14000001u); // b +4 to wrapped block entry
 
+    // bclr/bcctr write the aligned guest destination to CpuState::pc and
+    // branch to the end of the translated block for dispatcher resolution.
+    const auto indirect_branch = compiler.compile_block({
+        (31u << 26) | (20u << 21) | (16u << 1) | 1u, // bclrl
+        (31u << 26) | (20u << 21) | (528u << 1) | 1u // bcctrl
+    }, 0x4300);
+    const auto pc_store = 0xb9000000u |
+        ((offsetof(nr360::CpuState, pc) / 4u) << 10) | (20u << 5) | 9u;
+    bool saw_indirect_pc_store = false;
+    for (std::size_t n = 0; n < indirect_branch.size() / 4u; ++n)
+        saw_indirect_pc_store |= word_at(indirect_branch, n) == pc_store;
+    assert(saw_indirect_pc_store);
+    assert(indirect_branch.size() > 2u * 8u * 4u);
+
+    bool rejected_indirect_bcctr = false;
+    try {
+        (void)compiler.compile_block({
+            (31u << 26) | (16u << 21) | (528u << 1) // bcctr with BO[2]=0
+        }, 0x4340);
+    } catch (const std::runtime_error&) {
+        rejected_indirect_bcctr = true;
+    }
+    assert(rejected_indirect_bcctr);
+
     bool unsupported = false;
     try {
         (void)compiler.compile_block({0xffffffffu}, 0x4000);
