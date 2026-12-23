@@ -99,43 +99,46 @@ std::vector<XdvdfsEntry> parse_root_entries(
     if (table_end > image.size())
         throw std::runtime_error("XDVDFS root directory table exceeds image bounds");
 
-    std::vector<XdvdfsEntry> entries;
-    std::vector<std::uint32_t> pending;
+    struct Frame { std::uint32_t offset; unsigned state; };
+    std::vector<Frame> stack{{0, 0}};
     std::unordered_set<std::uint32_t> visited;
-    std::uint32_t current = 0;
+    std::vector<XdvdfsEntry> entries;
 
-    // In-order traversal of the directory's documented binary search tree.
-    while (current != 0 || !pending.empty()) {
-        while (current != 0) {
-            if (!visited.insert(current).second)
-                throw std::runtime_error("cyclic or duplicate XDVDFS directory link");
-            if (current > root_size || root_size - current < 14)
-                throw std::runtime_error("XDVDFS subtree link is outside its table");
-            const auto absolute = static_cast<std::size_t>(table_offset + current);
-            const auto left = le16(image, absolute);
-            const auto right = le16(image, absolute + 2);
-            if (left != 0) {
-                const std::uint32_t child = std::uint32_t(left) * 4u;
-                if (child <= current || child >= root_size)
-                    throw std::runtime_error("invalid XDVDFS left subtree link");
-            }
-            if (right != 0) {
-                const std::uint32_t child = std::uint32_t(right) * 4u;
-                if (child <= current || child >= root_size)
-                    throw std::runtime_error("invalid XDVDFS right subtree link");
-            }
-            pending.push_back(current);
-            current = left == 0 ? 0 : std::uint32_t(left) * 4u;
-        }
-
-        current = pending.back();
-        pending.pop_back();
-        const auto entry = read_entry(image, table_offset, root_size,
-                                      current, partition_offset);
-        entries.push_back(entry);
-        const auto absolute = static_cast<std::size_t>(table_offset + current);
+    // In-order traversal. Offset zero is a valid root node; zero is only
+    // the on-disk sentinel for a missing child link.
+    while (!stack.empty()) {
+        auto& frame = stack.back();
+        const auto absolute64 = checked_add(table_offset, frame.offset);
+        if (frame.offset > root_size || root_size - frame.offset < 14 ||
+            absolute64 > image.size() || image.size() - static_cast<std::size_t>(absolute64) < 14)
+            throw std::runtime_error("XDVDFS directory node is outside its table");
+        const auto absolute = static_cast<std::size_t>(absolute64);
+        const auto left = le16(image, absolute);
         const auto right = le16(image, absolute + 2);
-        current = right == 0 ? 0 : std::uint32_t(right) * 4u;
+
+        auto validate_child = [&](std::uint16_t link) -> std::uint32_t {
+            if (link == 0) return 0;
+            const std::uint32_t child = std::uint32_t(link) * 4u;
+            if (child <= frame.offset || child > root_size || root_size - child < 14)
+                throw std::runtime_error("invalid XDVDFS subtree link");
+            return child;
+        };
+        const auto left_offset = validate_child(left);
+        const auto right_offset = validate_child(right);
+
+        if (frame.state == 0) {
+            if (!visited.insert(frame.offset).second)
+                throw std::runtime_error("cyclic or duplicate XDVDFS directory link");
+            frame.state = 1;
+            if (left_offset != 0) stack.push_back({left_offset, 0});
+        } else if (frame.state == 1) {
+            entries.push_back(read_entry(image, table_offset, root_size,
+                                         frame.offset, partition_offset));
+            frame.state = 2;
+            if (right_offset != 0) stack.push_back({right_offset, 0});
+        } else {
+            stack.pop_back();
+        }
     }
     return entries;
 }
