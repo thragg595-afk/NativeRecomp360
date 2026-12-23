@@ -79,6 +79,8 @@ void JitMemory::seal() {
     if (mprotect(memory_, mapped_size_, PROT_READ | PROT_EXEC) != 0)
         throw std::runtime_error("cannot mark JIT memory executable; platform policy may prohibit it");
 #endif
+    __builtin___clear_cache(static_cast<char*>(memory_),
+                            static_cast<char*>(memory_) + mapped_size_);
     sealed_ = true;
 }
 
