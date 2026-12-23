@@ -9,6 +9,13 @@ enum class Op {
     AddImmediate,
     AddImmediateShifted,
     OrImmediate,
+    LoadWordZero,
+    StoreWord,
+    Add,
+    SubtractFrom,
+    OrRegister,
+    XorRegister,
+    AndRegister,
     Branch,
     Unsupported
 };
@@ -17,6 +24,7 @@ struct Instruction {
     Op op{Op::Unsupported};
     std::uint8_t rt{};
     std::uint8_t ra{};
+    std::uint8_t rb{};
     std::int16_t immediate{};
     std::uint32_t branch_target{};
     bool absolute{};
