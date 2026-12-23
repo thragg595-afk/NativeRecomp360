@@ -239,7 +239,7 @@ std::string emit_arm64_block(const std::vector<Instruction>& instructions,
     for (std::size_t index = 0; index < instructions.size(); ++index) {
         const auto pc = guest_start_address + static_cast<std::uint32_t>(index * 4u);
         const auto& instruction = instructions[index];
-        out << block_label(pc) << ":\\n";
+        out << block_label(pc) << ":\n";
 
         if (instruction.op == Op::Branch ||
             instruction.op == Op::BranchConditional) {
@@ -250,39 +250,39 @@ std::string emit_arm64_block(const std::vector<Instruction>& instructions,
                 throw std::out_of_range("PowerPC branch target is outside emitted block");
 
             if (instruction.link) {
-                out << "    ldr w9, =" << (pc + 4u) << "\\n"
-                    << "    str w9, [x23]\\n";
+                out << "    ldr w9, =" << (pc + 4u) << "\n"
+                    << "    str w9, [x23]\n";
             }
             if (instruction.op == Op::Branch) {
-                out << "    b " << block_label(target) << "\\n";
+                out << "    b " << block_label(target) << "\n";
                 continue;
             }
 
             const auto skip = ".Lnr360_bc_skip_" + std::to_string(index);
             const auto bo = instruction.branch_options;
             if ((bo & 0x04u) == 0) {
-                out << "    ldr w9, [x24]\\n"
-                    << "    sub w9, w9, #1\\n"
-                    << "    str w9, [x24]\\n"
+                out << "    ldr w9, [x24]\n"
+                    << "    sub w9, w9, #1\n"
+                    << "    str w9, [x24]\n"
                     << "    cb" << ((bo & 0x02u) ? "nz" : "z")
-                    << " w9, " << skip << "\\n";
+                    << " w9, " << skip << "\n";
             }
             if ((bo & 0x10u) == 0) {
                 if (instruction.condition_bit > 31)
                     throw std::invalid_argument("invalid PowerPC CR bit");
-                out << "    ldr w9, [x20]\\n"
+                out << "    ldr w9, [x20]\n"
                     << "    ubfx w10, w9, #" << (31u - instruction.condition_bit)
-                    << ", #1\\n"
+                    << ", #1\n"
                     << "    cb" << ((bo & 0x08u) ? "z" : "nz")
-                    << " w10, " << skip << "\\n";
+                    << " w10, " << skip << "\n";
             }
-            out << "    b " << block_label(target) << "\\n"
-                << skip << ":\\n";
+            out << "    b " << block_label(target) << "\n"
+                << skip << ":\n";
             continue;
         }
         out << emit_arm64(instruction);
     }
-    out << block_label(end_address) << ":\\n";
+    out << block_label(end_address) << ":\n";
     return out.str();
 }
 
