@@ -60,7 +60,7 @@ int main() {
     assert(state.gpr[18] == 0xffffabcdu);
     assert(state.gpr[20] == 0xffffff80u);
     assert(state.gpr[21] == 19u);
-    assert(state.pc == sizeof(program) * 4);
+    assert(state.pc == sizeof(program));
 
     std::vector<std::uint8_t> compare_memory(12);
     const std::uint32_t compare_program[] = {
