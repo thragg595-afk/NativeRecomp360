@@ -47,6 +47,10 @@ void Interpreter::step(CpuState& state) const {
         state.gpr[instruction.rt] = base_register(state, instruction.ra) +
                                     (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16);
         break;
+    case Op::MultiplyImmediate:
+        state.gpr[instruction.rt] = base_register(state, instruction.ra) *
+                                    static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate));
+        break;
     case Op::OrImmediate:
         state.gpr[instruction.ra] = state.gpr[instruction.rt] | unsigned_immediate(instruction);
         break;
@@ -77,6 +81,12 @@ void Interpreter::step(CpuState& state) const {
     case Op::SubtractFrom:
         state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra];
         break;
+    case Op::MultiplyLowWord:
+        state.gpr[instruction.rt] = state.gpr[instruction.ra] * state.gpr[instruction.rb];
+        break;
+    case Op::Negate:
+        state.gpr[instruction.rt] = 0u - state.gpr[instruction.ra];
+        break;
     case Op::OrRegister:
         state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb];
         break;
@@ -85,6 +95,9 @@ void Interpreter::step(CpuState& state) const {
         break;
     case Op::AndRegister:
         state.gpr[instruction.ra] = state.gpr[instruction.rt] & state.gpr[instruction.rb];
+        break;
+    case Op::NorRegister:
+        state.gpr[instruction.ra] = ~(state.gpr[instruction.rt] | state.gpr[instruction.rb]);
         break;
     case Op::Branch:
         if (instruction.link) state.lr = current_pc + 4;
