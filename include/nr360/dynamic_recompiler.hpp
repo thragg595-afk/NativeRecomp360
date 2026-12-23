@@ -26,6 +26,9 @@ public:
     void execute_block(CpuState& state,
                        std::uint32_t guest_start_address,
                        const std::vector<std::uint32_t>& ppc_words);
+    void execute_block(CpuState& state, GuestMemory& memory,
+                       std::uint32_t guest_start_address,
+                       const std::vector<std::uint32_t>& ppc_words);
 
     void clear_cache();
     std::size_t cached_blocks() const;
@@ -33,6 +36,9 @@ public:
 
 private:
     struct Block;
+    void execute_block_impl(CpuState& state, GuestMemory* memory,
+                            std::uint32_t guest_start_address,
+                            const std::vector<std::uint32_t>& ppc_words);
     std::size_t max_block_bytes_;
     mutable std::mutex mutex_;
     std::unordered_map<std::uint32_t, std::unique_ptr<Block>> blocks_;
