@@ -929,6 +929,8 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
     // In dispatcher mode, every direct branch exits through a small stub
     // that publishes its guest destination before returning to the dispatcher.
     if (!dispatcher_branch_exits.empty()) {
+        const auto skip_dispatcher_stubs = out.words().size();
+        out.b(0);
         std::vector<std::size_t> stub_returns;
         for (const auto& [branch_index, guest_target] : dispatcher_branch_exits) {
             const auto stub_index = out.words().size();
@@ -942,6 +944,8 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
             out.b(0);
         }
         const auto body_end = out.words().size();
+        out.patch_b(skip_dispatcher_stubs,
+                    static_cast<std::int32_t>((body_end - skip_dispatcher_stubs) * 4));
         for (const auto return_branch : stub_returns) {
             const auto delta = (static_cast<std::int64_t>(body_end) -
                                 static_cast<std::int64_t>(return_branch)) * 4;
