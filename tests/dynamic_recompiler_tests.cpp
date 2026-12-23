@@ -70,7 +70,7 @@ int main() {
     assert(memory_state.pc == 0x3000u);
 
     // Dispatcher execution fetches from guest memory and observes stop PC.
-    nr360::GuestMemory program_memory(64, 0x4000u);
+    nr360::GuestMemory program_memory(256, 0x4000u);
     program_memory.write32(0x4000u, (14u << 26) | (3u << 21) | 5u); // addi r3,0,5
     program_memory.write32(0x4004u, 0x48000008u); // b 0x400c
     program_memory.write32(0x4008u, (14u << 26) | (4u << 21) | 99u); // skipped
