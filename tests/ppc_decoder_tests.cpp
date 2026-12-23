@@ -161,8 +161,8 @@ int main() {
     assert(mtcrf.op == nr360::Op::MoveToConditionRegister &&
            mtcrf.rt == 4 && mtcrf.cr_mask == 0x81);
 
-    const auto cmpw = nr360::decode_ppc(x_form(3, 4, 5, 0));
-    const auto cmplw = nr360::decode_ppc(x_form(6, 7, 8, 32));
+    const auto cmpw = nr360::decode_ppc(x_form(0, 4, 5, 0));
+    const auto cmplw = nr360::decode_ppc(x_form(0, 7, 8, 32));
     assert(cmpw.op == nr360::Op::CompareRegister && cmpw.crfd == 0 &&
            cmpw.ra == 4 && cmpw.rb == 5);
     assert(cmplw.op == nr360::Op::CompareLogicalRegister && cmplw.crfd == 0 &&
