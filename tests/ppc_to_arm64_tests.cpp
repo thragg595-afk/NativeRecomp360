@@ -245,6 +245,13 @@ int main() {
     assert(extended_add_xer_load && extended_add_xer_store);
     assert(xer_extended_add.size() > 2u * 20u * 4u);
 
+    // OE variants of addze/addme update OV and sticky SO in native code.
+    const auto xer_extended_add_oe = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (202u << 1) | (1u << 10), // addzeo r3,r4
+        (31u << 26) | (5u << 21) | (6u << 16) | (234u << 1) | (1u << 10) | 1u // addmeo. r5,r6
+    }, 0x3fad);
+    assert(xer_extended_add_oe.size() > 2u * 25u * 4u);
+
     // Register carry arithmetic: addc, adde., subfc and subfe update CA.
     const auto xer_register_carry = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (10u << 1), // addc r3,r4,r5
