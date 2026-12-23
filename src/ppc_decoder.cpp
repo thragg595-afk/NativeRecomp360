@@ -101,6 +101,13 @@ Instruction decode_ppc(std::uint32_t word) {
     case 31: {
         const auto xo = static_cast<std::uint16_t>((word >> 1) & 0x3ff);
         switch (xo) {
+        case 0: // cmpw (32-bit compare)
+        case 32: // cmplw (32-bit logical compare)
+            if ((word & (1u << 21)) == 0) {
+                out.op = xo == 0 ? Op::CompareRegister : Op::CompareLogicalRegister;
+                out.crfd = static_cast<std::uint8_t>((word >> 23) & 7u);
+            }
+            break;
         case 339: { // mfspr: only LR and CTR are currently modeled
             const auto spr = static_cast<std::uint16_t>(((word >> 16) & 0x1fu) | ((word >> 6) & 0x3e0u));
             if (spr == 8) out.op = Op::MoveFromLinkRegister;
@@ -182,6 +189,10 @@ std::string describe(const Instruction& i) {
         s << "cmpwi cr" << unsigned(i.crfd) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::CompareLogicalImmediate:
         s << "cmplwi cr" << unsigned(i.crfd) << ", r" << unsigned(i.ra) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::CompareRegister:
+        s << "cmpw cr" << unsigned(i.crfd) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::CompareLogicalRegister:
+        s << "cmplw cr" << unsigned(i.crfd) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::SubtractFromImmediateCarry: s << "subfic r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::AddImmediateCarry: s << "addic r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::AddImmediateCarryRecord: s << "addic. r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
