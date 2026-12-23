@@ -90,6 +90,18 @@ int main() {
     assert(word_at(immediate_families, 23) == 0x4a0a012bu); // xoris
     assert(word_at(immediate_families, 24) == 0xb9002e6bu); // xoris destination r11
 
+    // Rotate/mask instructions preserve PPC bit numbering and wrapping masks.
+    const auto rotate = compiler.compile_block({
+        (21u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
+            (0u << 6) | (31u << 1), // rlwinm r4,r3,5,0,31
+        (20u << 26) | (6u << 21) | (7u << 16) | (2u << 11) |
+            (28u << 6) | (3u << 1) // rlwimi r7,r6,2,28,3 (wrapping mask)
+    }, 0x3e00);
+    assert(rotate.size() == 17u * 4u);
+    assert(word_at(rotate, 1) == 0x13896d2au); // extr w10,w9,w9,#27 (ROR 5)
+    assert(word_at(rotate, 4) == 0x0a0c014bu); // and w11,w10,w12
+    assert(word_at(rotate, 7) == 0x1389792au); // extr w10,w9,w9,#30 (ROR 2)
+
     // PPC effective addresses are 32-bit and wrap at 0xffffffff.
     // The branch at 0xfffffffc targets the second instruction at address 0.
     const auto wrapped_branch = compiler.compile_block(
