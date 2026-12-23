@@ -23,6 +23,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ./build/nr360 38600001 60641234
 ./build/nr360-recompile 1000 block.bin 38600001 38630002 4bfffff8
+./build/nr360-run homebrew-raw.bin 4096 4096 100000
 ./build/nr360 inspect-xex title.xex
 ./build/nr360 inspect-xdvdfs game-image.iso
 ./build/nr360 extract-xdvdfs game-image.iso extracted-game
@@ -30,7 +31,7 @@ ctest --test-dir build --output-on-failure
 
 ## Limitations
 
-This is **not a working Xbox 360 emulator or game recompilation tool**.
+This is **not a working Xbox 360 emulator or commercial-game launcher**. It now includes a bounded interpreter runner for raw, big-endian PowerPC instruction images, intended for synthetic tests and unprotected homebrew experiments.
 
 ### PowerPC and ARM64
 
@@ -50,7 +51,7 @@ The XDVDFS reader inspects supported volume/directory structures, reads individu
 
 ### Xbox 360 runtime
 
-There is no Xbox kernel/API compatibility implementation, GPU/audio/input runtime, scheduler, thread model, or complete process environment. A future API layer must implement and test individual documented interfaces; unknown imports must fail explicitly rather than pretending to be supported.
+There is no XEX-to-runnable-image loader, Xbox kernel/API compatibility implementation, GPU/audio/input runtime, scheduler, thread model, or complete process environment. `nr360-run` accepts only a raw big-endian PowerPC code image with explicit guest base, entry address, and instruction budget; it does not accept a normal XEX or disc image. A future API layer must implement and test individual documented interfaces; unknown imports must fail explicitly rather than pretending to be supported.
 
 ### iOS and IPA
 
