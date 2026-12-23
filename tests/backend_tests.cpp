@@ -22,8 +22,8 @@ int main() {
     Instruction add_record = add;
     add_record.record = true;
     const auto add_record_asm = emit_arm64(add_record);
-    assert(add_record_asm.find("cmp w11, wzr\\n") != std::string::npos);
-    assert(add_record_asm.find("bfi w15, w12, #28, #4\\n") != std::string::npos);
+    assert(add_record_asm.find("cmp w11, wzr\n") != std::string::npos);
+    assert(add_record_asm.find("bfi w15, w12, #28, #4\n") != std::string::npos);
 
     Instruction addi{};
     addi.op = Op::AddImmediate;
