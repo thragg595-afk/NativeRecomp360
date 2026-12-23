@@ -4,6 +4,7 @@
 #include "nr360/cpu.hpp"
 #include "nr360/ppc_decoder.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
