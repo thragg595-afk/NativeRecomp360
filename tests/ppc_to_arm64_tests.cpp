@@ -456,6 +456,33 @@ int main() {
     }
     assert(rejected_indirect_bcctr);
 
+    // Load/store instructions call the bounded GuestMemory helper. D-form
+    // and indexed effective addresses share the same checked helper path.
+    const auto memory_ops = compiler.compile_block({
+        (34u << 26) | (3u << 21) | (4u << 16) | 0xfff0u, // lbz r3,-16(r4)
+        (40u << 26) | (5u << 21) | (6u << 16) | 2u, // lhz r5,2(r6)
+        (42u << 26) | (7u << 21) | (8u << 16) | 4u, // lha r7,4(r8)
+        (32u << 26) | (9u << 21) | (10u << 16) | 8u, // lwz r9,8(r10)
+        (38u << 26) | (11u << 21) | (12u << 16) | 1u, // stb r11,1(r12)
+        (44u << 26) | (13u << 21) | (14u << 16) | 2u, // sth r13,2(r14)
+        (36u << 26) | (15u << 21) | (16u << 16) | 4u, // stw r15,4(r16)
+        (31u << 26) | (17u << 21) | (18u << 16) | (19u << 11) | (87u << 1), // lbzx
+        (31u << 26) | (20u << 21) | (21u << 16) | (22u << 11) | (279u << 1), // lhzx
+        (31u << 26) | (23u << 21) | (24u << 16) | (25u << 11) | (343u << 1), // lhax
+        (31u << 26) | (26u << 21) | (27u << 16) | (28u << 11) | (23u << 1), // lwzx
+        (31u << 26) | (29u << 21) | (30u << 16) | (31u << 11) | (215u << 1) // stbx
+    }, 0x4380);
+    bool memory_helper_call = false;
+    bool memory_fault_branch = false;
+    bool memory_pc_store = false;
+    for (std::size_t n = 0; n < memory_ops.size() / 4u; ++n) {
+        const auto word = word_at(memory_ops, n);
+        memory_helper_call |= word == 0xd63f0200u; // blr x16
+        memory_fault_branch |= (word & 0xff000010u) == 0x54000000u;
+        memory_pc_store |= word == pc_store;
+    }
+    assert(memory_helper_call && memory_fault_branch && memory_pc_store);
+
     bool unsupported = false;
     try {
         (void)compiler.compile_block({0xffffffffu}, 0x4000);
