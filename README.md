@@ -10,7 +10,7 @@ Experimental, portable starting point for Xbox 360 (PowerPC) recompilation resea
 - Experimental AArch64 assembly-text emitter for selected integer operations. Generated snippets use x19 as a pointer to 32 consecutive 32-bit guest GPR slots and w9-w11 as scratch registers. This is still text output, not executable ARM64 machine code.
 - Bounded XEX2 fixed-header and optional-header-table reader.
 - Read-only XDVDFS volume-descriptor and root-directory reader for raw XISO and documented XGD partition offsets.
-- Unit tests and macOS GitHub Actions build.
+- Unit tests and Ubuntu GitHub Actions build (C++ only; no iOS SDK or IPA packaging).
 
 ## Build and test
 
