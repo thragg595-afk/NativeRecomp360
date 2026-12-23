@@ -146,6 +146,10 @@ Instruction decode_ppc(std::uint32_t word) {
         case 215: out.op = Op::StoreByteIndexed; break;      // stbx
         case 407: out.op = Op::StoreHalfwordIndexed; break;  // sthx
         case 151: out.op = Op::StoreWordIndexed; break;      // stwx
+        case 10: out.op = Op::AddCarry; break; // addc
+        case 138: out.op = Op::AddExtended; break; // adde
+        case 8: out.op = Op::SubtractFromCarry; break; // subfc
+        case 136: out.op = Op::SubtractFromExtended; break; // subfe
         case 202: out.op = Op::AddZeroExtended; break; // addze
         case 234: out.op = Op::AddMinusOneExtended; break; // addme
         case 266: out.op = Op::Add; break;
@@ -171,7 +175,7 @@ Instruction decode_ppc(std::uint32_t word) {
             out.op == Op::BranchConditionalToCountRegister)
             out.link = (word & 1u) != 0;
         switch (out.op) {
-        case Op::Add: case Op::AddZeroExtended: case Op::AddMinusOneExtended: case Op::SubtractFrom: case Op::MultiplyLowWord: case Op::ShiftLeftWord: case Op::ShiftRightWord: case Op::Negate:
+        case Op::Add: case Op::AddCarry: case Op::AddExtended: case Op::SubtractFromCarry: case Op::SubtractFromExtended: case Op::AddZeroExtended: case Op::AddMinusOneExtended: case Op::SubtractFrom: case Op::MultiplyLowWord: case Op::ShiftLeftWord: case Op::ShiftRightWord: case Op::Negate:
         case Op::ExtendSignHalfword: case Op::ExtendSignByte: case Op::CountLeadingZerosWord:
         case Op::OrRegister: case Op::XorRegister: case Op::AndRegister: case Op::NorRegister:
         case Op::EquivalenceRegister: case Op::NandRegister:
@@ -240,6 +244,10 @@ std::string describe(const Instruction& i) {
     case Op::MoveToCountRegister: s << "mtctr r" << unsigned(i.rt); break;
     case Op::MoveFromConditionRegister: s << "mfcr r" << unsigned(i.rt); break;
     case Op::MoveToConditionRegister: s << "mtcrf 0x" << std::hex << unsigned(i.cr_mask) << ", r" << std::dec << unsigned(i.rt); break;
+    case Op::AddCarry: s << "addc r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::AddExtended: s << "adde r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::SubtractFromCarry: s << "subfc r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::SubtractFromExtended: s << "subfe r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::AddZeroExtended: s << "addze r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
     case Op::AddMinusOneExtended: s << "addme r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
     case Op::Add: s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
