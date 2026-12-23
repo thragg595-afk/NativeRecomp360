@@ -23,6 +23,7 @@ enum class Op {
     Negate,
     ExtendSignHalfword,
     ExtendSignByte,
+    CountLeadingZerosWord,
     OrRegister,
     XorRegister,
     AndRegister,
