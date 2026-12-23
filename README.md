@@ -22,6 +22,7 @@ ctest --test-dir build --output-on-failure
 ./build/nr360 38600001 60641234
 ./build/nr360 inspect-xex title.xex
 ./build/nr360 inspect-xdvdfs game-image.iso
+./build/nr360 extract-xdvdfs game-image.iso extracted-game
 ```
 
 ## Limitations
@@ -42,7 +43,7 @@ GuestMemory is a bounded software memory model; its configured capacity is not e
 
 The XEX reader validates the fixed header and optional-header table only. It does not construct a complete executable image, decrypt or decompress protected content, resolve imports, apply relocations, or create a runnable process image.
 
-The XDVDFS reader inspects supported volume/directory structures and reads individual stored files. It is not a complete Xbox 360 disc loader.
+The XDVDFS reader inspects supported volume/directory structures, reads individual stored files, and can extract raw stored file bytes to a new host directory with path-traversal and duplicate-name checks. It is not a complete Xbox 360 disc loader. Extraction does not decrypt or decompress protected content.
 
 ### Xbox 360 runtime
 
