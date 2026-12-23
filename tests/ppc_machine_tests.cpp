@@ -1,6 +1,7 @@
 #include "nr360/ppc_machine.hpp"
 
 #include <cassert>
+#include <stdexcept>
 #include <vector>
 
 int main() {
