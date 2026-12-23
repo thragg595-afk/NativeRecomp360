@@ -337,6 +337,48 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         load_gpr(out, i.rt, 9);
         store_cpu_field(out, offsetof(CpuState, ctr), 9);
         return;
+    case Op::BranchConditional: {
+        if (i.link) {
+            emit_u32(out, 9, guest_pc + 4u);
+            store_cpu_field(out, offsetof(CpuState, lr), 9);
+        }
+        std::vector<std::pair<std::size_t, unsigned>> failures;
+        const unsigned bo = i.branch_options;
+        if ((bo & 0x04u) == 0) {
+            load_cpu_field(out, offsetof(CpuState, ctr), 9);
+            out.movz_w(10, 1);
+            out.sub_w(9, 9, 10);
+            store_cpu_field(out, offsetof(CpuState, ctr), 9);
+            out.movz_w(10, 0);
+            out.cmp_w(9, 10);
+            // CTR_ok = (CTR != 0) XOR BO[3].
+            failures.emplace_back(out.words().size(), (bo & 0x02u) != 0 ? 1u : 0u);
+            out.b_cond(0, (bo & 0x02u) != 0 ? 1u : 0u);
+        }
+        if ((bo & 0x10u) == 0) {
+            load_cpu_field(out, offsetof(CpuState, cr), 9);
+            out.movz_w(10, 31u - i.condition_bit);
+            out.lsrv_w(9, 9, 10);
+            out.movz_w(10, 1);
+            out.and_w(9, 9, 10);
+            out.movz_w(10, 0);
+            out.cmp_w(9, 10);
+            // The selected CR bit must equal BO[1].
+            failures.emplace_back(out.words().size(), (bo & 0x08u) != 0 ? 0u : 1u);
+            out.b_cond(0, (bo & 0x08u) != 0 ? 0u : 1u);
+        }
+        const auto target = branch_destination(i, guest_pc);
+        const auto native_index = out.words().size();
+        out.b(0);
+        branches.emplace_back(native_index, target);
+        const auto fallthrough = out.words().size();
+        for (const auto& failure : failures) {
+            const auto delta = static_cast<std::int64_t>(fallthrough) -
+                               static_cast<std::int64_t>(failure.first);
+            out.patch_b_cond(failure.first, static_cast<std::int32_t>(delta * 4));
+        }
+        return;
+    }
     case Op::Branch: {
         if (i.link) {
             emit_u32(out, 9, guest_pc + 4u);
@@ -348,6 +390,9 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         branches.emplace_back(native_index, target);
         return;
     }
+    case Op::BranchConditionalToLinkRegister:
+    case Op::BranchConditionalToCountRegister:
+        throw std::runtime_error("indirect PowerPC conditional branches require runtime dispatch");
     default:
         throw std::runtime_error("PowerPC operation is not machine-code translated: " +
                                  describe(i));
