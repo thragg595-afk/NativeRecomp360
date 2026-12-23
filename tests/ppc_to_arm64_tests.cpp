@@ -130,27 +130,18 @@ int main() {
     assert(word_at(rotate_register, 2) == 0x4b0a03ecu); // sub w12,wzr,w10
     assert(word_at(rotate_register, 3) == 0x1acc2d2au); // rorv w10,w9,w12
 
-    bool rotate_register_record_unsupported = false;
-    try {
-        (void)compiler.compile_block({
-            (23u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
-                (28u << 6) | (3u << 1) | 1u
-        }, 0x3ec0);
-    } catch (const std::runtime_error&) {
-        rotate_register_record_unsupported = true;
-    }
-    assert(rotate_register_record_unsupported);
-
-    bool rotate_record_unsupported = false;
-    try {
-        (void)compiler.compile_block({
-            (21u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
-                (0u << 6) | (31u << 1) | 1u
-        }, 0x3f00);
-    } catch (const std::runtime_error&) {
-        rotate_record_unsupported = true;
-    }
-    assert(rotate_record_unsupported);
+    const auto rotate_record_forms = compiler.compile_block({
+        (21u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
+            (0u << 6) | (31u << 1) | 1u, // rlwinm.
+        (20u << 26) | (6u << 21) | (7u << 16) | (2u << 11) |
+            (28u << 6) | (3u << 1) | 1u, // rlwimi.
+        (23u << 26) | (8u << 21) | (9u << 16) | (10u << 11) |
+            (28u << 6) | (3u << 1) | 1u  // rlwnm.
+    }, 0x3ec0);
+    bool rotate_record_cr_store = false;
+    for (std::size_t n = 0; n < rotate_record_forms.size() / 4u; ++n)
+        rotate_record_cr_store |= word_at(rotate_record_forms, n) == (0xb9000000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 12u);
+    assert(rotate_record_cr_store);
 
     const auto extra_logic = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (284u << 1), // eqv r4,r3,r5
@@ -207,15 +198,14 @@ int main() {
     assert(word_at(shifts, 11) == 0x1aca252bu); // lsrv w11,w9,w10
     assert(word_at(shifts, 16) == 0x1a9f016bu);
 
-    bool shift_record_unsupported = false;
-    try {
-        (void)compiler.compile_block({
-            (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (24u << 1) | 1u
-        }, 0x3fc0);
-    } catch (const std::runtime_error&) {
-        shift_record_unsupported = true;
-    }
-    assert(shift_record_unsupported);
+    const auto shift_record_forms = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (24u << 1) | 1u, // slw.
+        (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (536u << 1) | 1u // srw.
+    }, 0x3fc0);
+    bool shift_record_cr_store = false;
+    for (std::size_t n = 0; n < shift_record_forms.size() / 4u; ++n)
+        shift_record_cr_store |= word_at(shift_record_forms, n) == (0xb9000000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 12u);
+    assert(shift_record_cr_store);
 
     // Compare instructions update the selected CR field; andi. updates CR0.
     const auto cr_updates = compiler.compile_block({
