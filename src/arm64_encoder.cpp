@@ -114,6 +114,13 @@ void Arm64Encoder::csel_w(unsigned rd, unsigned rn, unsigned rm, unsigned condit
     emit(0x1a800000u | (rm << 16) | (condition << 12) | (rn << 5) | rd);
 }
 
+void Arm64Encoder::cset_w(unsigned rd, unsigned condition) {
+    check_register(rd);
+    if (condition > 15) throw std::invalid_argument("invalid AArch64 condition code");
+    // CSET is the CSINC alias with both sources WZR and inverted condition.
+    emit(0x1a9f07e0u | ((condition ^ 1u) << 12) | rd);
+}
+
 void Arm64Encoder::movz_w(unsigned rd, std::uint16_t immediate, unsigned shift) {
     check_register(rd);
     if (shift != 0 && shift != 16)
