@@ -124,6 +124,10 @@ int main() {
     assert(slw.op == nr360::Op::ShiftLeftWord && slw.rt == 3 && slw.ra == 4 && slw.rb == 5);
     assert(srw.op == nr360::Op::ShiftRightWord && srw.rt == 6 && srw.ra == 7 && srw.rb == 8);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 24) | 1u).record);
+    // OE must not alias high-valued non-arithmetic XO instructions.
+    assert(nr360::decode_ppc(x_form(6, 7, 8, 536)).op == nr360::Op::ShiftRightWord);
+    assert(nr360::decode_ppc(x_form(6, 7, 8, 528)).op == nr360::Op::BranchConditionalToCountRegister);
+    assert(nr360::decode_ppc(x_form(17, 18, 0, 922)).op == nr360::Op::ExtendSignHalfword);
 
     const auto subf = nr360::decode_ppc(x_form(6, 7, 8, 40));
     assert(subf.op == nr360::Op::SubtractFrom);
