@@ -30,6 +30,15 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
+      - name: Install AArch64 assembler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+
+      - name: Assemble generated ARM64 backend output
+        run: |
+          clang --target=aarch64-linux-gnu -c build/arm64_backend_validation.s -o build/arm64_backend_validation.o
+
       - name: Report iOS packaging status
         run: |
           echo "C++ prototype built and tested."
