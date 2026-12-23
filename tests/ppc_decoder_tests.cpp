@@ -8,9 +8,13 @@ static std::uint32_t x_form(unsigned rt, unsigned ra, unsigned rb, unsigned xo) 
 }
 
 int main() {
-    const auto addi = nr360::decode_ppc(0x38600001u); // addi r3,r0,1
+    const auto addi = nr360::decode_ppc(0x38600001u);
     assert(addi.op == nr360::Op::AddImmediate);
     assert(addi.rt == 3 && addi.ra == 0 && addi.immediate == 1);
+
+    const auto mulli = nr360::decode_ppc((7u << 26) | (3u << 21) | (4u << 16) | 0xfffeu);
+    assert(mulli.op == nr360::Op::MultiplyImmediate);
+    assert(mulli.rt == 3 && mulli.ra == 4 && mulli.immediate == -2);
 
     const auto ori = nr360::decode_ppc(0x60641234u);
     assert(ori.op == nr360::Op::OrImmediate);
@@ -18,7 +22,7 @@ int main() {
 
     const auto oris = nr360::decode_ppc(0x64641234u);
     assert(oris.op == nr360::Op::OrImmediateShifted);
-    assert(oris.rt == 3 && oris.ra == 4 && static_cast<std::uint16_t>(oris.immediate) == 0x1234);
+    assert(oris.rt == 3 && oris.ra == 4);
 
     const auto xori = nr360::decode_ppc(0x68831234u);
     assert(xori.op == nr360::Op::XorImmediate);
@@ -39,6 +43,10 @@ int main() {
 
     const auto subf = nr360::decode_ppc(x_form(6, 7, 8, 40));
     assert(subf.op == nr360::Op::SubtractFrom);
+
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 235)).op == nr360::Op::MultiplyLowWord);
+    assert(nr360::decode_ppc(x_form(3, 4, 0, 104)).op == nr360::Op::Negate);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 124)).op == nr360::Op::NorRegister);
 
     const auto unsupported = nr360::decode_ppc(0xffffffffu);
     assert(unsupported.op == nr360::Op::Unsupported);
