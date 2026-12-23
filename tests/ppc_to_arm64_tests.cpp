@@ -226,6 +226,20 @@ int main() {
     assert(saw_xer_load && saw_xer_store);
     assert(xer_carry.size() > 3u * 16u * 4u);
 
+    // addze/addme consume and update XER[CA], with Rc forms updating CR0.
+    const auto xer_extended_add = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (202u << 1), // addze r3,r4
+        (31u << 26) | (5u << 21) | (6u << 16) | (234u << 1) | 1u // addme. r5,r6
+    }, 0x3fac);
+    bool extended_add_xer_load = false;
+    bool extended_add_xer_store = false;
+    for (std::size_t n = 0; n < xer_extended_add.size() / 4u; ++n) {
+        extended_add_xer_load |= word_at(xer_extended_add, n) == xer_load;
+        extended_add_xer_store |= word_at(xer_extended_add, n) == xer_store;
+    }
+    assert(extended_add_xer_load && extended_add_xer_store);
+    assert(xer_extended_add.size() > 2u * 20u * 4u);
+
     // mfcr reads the whole CR and mtcrf replaces only selected CR fields.
     const auto cr_transfers = compiler.compile_block({
         (31u << 26) | (3u << 21) | (19u << 1), // mfcr r3
