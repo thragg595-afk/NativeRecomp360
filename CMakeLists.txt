@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(recomp_core
     src/ppc_decoder.cpp
     src/cpu.cpp
+    src/guest_memory.cpp
     src/arm64_emitter.cpp
     src/xex.cpp
     src/xdvdfs.cpp
@@ -35,3 +36,7 @@ add_test(NAME backend_tests COMMAND backend_tests)
 add_executable(xdvdfs_tests tests/xdvdfs_tests.cpp)
 target_link_libraries(xdvdfs_tests PRIVATE recomp_core)
 add_test(NAME xdvdfs_tests COMMAND xdvdfs_tests)
+
+add_executable(guest_memory_tests tests/guest_memory_tests.cpp)
+target_link_libraries(guest_memory_tests PRIVATE recomp_core)
+add_test(NAME guest_memory_tests COMMAND guest_memory_tests)
