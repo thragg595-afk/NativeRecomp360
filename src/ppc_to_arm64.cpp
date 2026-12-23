@@ -320,8 +320,6 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::AddZeroExtended:
     case Op::AddMinusOneExtended: {
-        if (i.overflow)
-            throw std::runtime_error("OE form of addze/addme is not yet lowered");
         load_gpr(out, i.ra, 9);
         // Both instructions consume XER[CA], stored at bit 29.
         load_cpu_field(out, offsetof(CpuState, xer), 13);
@@ -354,6 +352,25 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         out.lslv_w(12, 12, 14);
         out.orr_w(13, 13, 12);
         store_cpu_field(out, offsetof(CpuState, xer), 13);
+
+        if (i.overflow) {
+            // Signed overflow is possible only at the endpoint adjacent to
+            // the signed range, depending on the incoming carry.
+            if (i.op == Op::AddZeroExtended) {
+                emit_u32(out, 14, 0x7fffffffu);
+                out.cmp_w(9, 14);
+                out.cset_w(12, 0); // RA == INT32_MAX
+                out.and_w(12, 12, 10); // and CA_in
+            } else {
+                emit_u32(out, 14, 0x80000000u);
+                out.cmp_w(9, 14);
+                out.cset_w(12, 0); // RA == INT32_MIN
+                emit_u32(out, 14, 1);
+                out.eor_w(14, 10, 14); // !CA_in
+                out.and_w(12, 12, 14);
+            }
+            write_xer_overflow_from_flag(out, 12);
+        }
 
         if (i.record) {
             out.cmp_w(11, 31);
