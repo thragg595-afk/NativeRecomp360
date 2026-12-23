@@ -198,7 +198,7 @@ int main() {
     assert(word_at(cr_updates, cr_updates.size() / 4u - 1u) == cr_store);
     assert(word_at(cr_updates, 0) == 0xb9401269u); // cmpwi loads r4
     assert(word_at(cr_updates, 1) == 0x529fffcau); // sign-extended -2
-    assert(word_at(cr_updates, 2) == 0x72bfffcau);
+    assert(word_at(cr_updates, 2) == 0x72bfffeau);
     assert(word_at(cr_updates, 3) == 0x6b0a013fu); // cmp w9,w10
 
     const auto logical_record = compiler.compile_block({
