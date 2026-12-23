@@ -5,7 +5,7 @@ Experimental C++20 research prototype for inspecting Xbox 360 disc/container str
 ## Current prototype
 
 - CMake-based C++20 project with automated Ubuntu builds and tests.
-- PowerPC decoder and interpreter for a limited integer subset: `addi`, `addis`, `ori`, `oris`, `xori`, `xoris`, `lwz`, `stw`, `add`, `subf`, `or`, `xor`, `and`, and unconditional `b`.
+- PowerPC decoder and interpreter for a limited integer subset: `addi`, `addis`, `mulli`, `ori`, `oris`, `xori`, `xoris`, `lwz`, `stw`, `add`, `subf`, `mullw`, `neg`, `or`, `xor`, `and`, `nor`, and unconditional `b`.
 - Experimental AArch64 assembly-text emitter for selected arithmetic and logical instructions. It emits readable assembly text; it does not yet produce executable machine-code buffers.
 - Bounded XEX2 fixed-header and optional-header-table reader.
 - Read-only XDVDFS volume and recursive directory inspection, plus bounded reads of individual stored files.
