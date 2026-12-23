@@ -234,12 +234,12 @@ int main() {
     // with an AArch64 assembler, rather than checking strings alone.
     std::ofstream assembly("arm64_backend_validation.s");
     assert(assembly.good());
-    assembly << ".text\\n.global nr360_backend_validation\\nnr360_backend_validation:\\n";
+    assembly << ".text\n.global nr360_backend_validation\nnr360_backend_validation:\n";
     std::vector<Instruction> validation_block{
         addi, mulli, rotate, insert, cmpwi, cmplwi, nor,
         lwz, stw, lbz, lhz, stb, sth, branch, bc
     };
     assembly << emit_arm64_block(validation_block, 0x8000);
-    assembly << "    ret\\n";
+    assembly << "    ret\n";
     assert(assembly.good());
 }
