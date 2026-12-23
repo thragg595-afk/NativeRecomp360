@@ -103,25 +103,25 @@ std::string emit_arm64(const Instruction& i) {
     case Op::AndImmediate:
     case Op::AndImmediateShifted: {
         load_gpr(out, i.rt, "w9");
-        out << "    ldr w10, =" << static_cast<std::uint16_t>(i.immediate) << "\\n";
-        if (i.op == Op::AndImmediateShifted) out << "    lsl w10, w10, #16\\n";
-        out << "    and w11, w9, w10\\n";
+        out << "    ldr w10, =" << static_cast<std::uint16_t>(i.immediate) << "\n";
+        if (i.op == Op::AndImmediateShifted) out << "    lsl w10, w10, #16\n";
+        out << "    and w11, w9, w10\n";
         store_gpr(out, i.ra, "w11");
-        out << "    cmp w11, wzr\\n"
-            << "    cset w12, lt\\n"
-            << "    cset w13, gt\\n"
-            << "    cset w14, eq\\n"
-            << "    lsl w12, w12, #3\\n"
-            << "    lsl w13, w13, #2\\n"
-            << "    lsl w14, w14, #1\\n"
-            << "    orr w12, w12, w13\\n"
-            << "    orr w12, w12, w14\\n"
-            << "    ldr w15, [x21]\\n"
-            << "    ubfx w15, w15, #31, #1\\n"
-            << "    orr w12, w12, w15\\n"
-            << "    ldr w15, [x20]\\n"
-            << "    bfi w15, w12, #28, #4\\n"
-            << "    str w15, [x20]\\n";
+        out << "    cmp w11, wzr\n"
+            << "    cset w12, lt\n"
+            << "    cset w13, gt\n"
+            << "    cset w14, eq\n"
+            << "    lsl w12, w12, #3\n"
+            << "    lsl w13, w13, #2\n"
+            << "    lsl w14, w14, #1\n"
+            << "    orr w12, w12, w13\n"
+            << "    orr w12, w12, w14\n"
+            << "    ldr w15, [x21]\n"
+            << "    ubfx w15, w15, #31, #1\n"
+            << "    orr w12, w12, w15\n"
+            << "    ldr w15, [x20]\n"
+            << "    bfi w15, w12, #28, #4\n"
+            << "    str w15, [x20]\n";
         break;
     }
     case Op::Add:

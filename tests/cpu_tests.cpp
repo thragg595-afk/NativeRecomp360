@@ -105,7 +105,7 @@ int main() {
     nr360::Interpreter and_interpreter(and_memory);
     and_interpreter.step(and_state);
     assert(and_state.gpr[4] == 0x8000u);
-    assert((and_state.cr >> 28) == 9u); // LT | SO
+    assert((and_state.cr >> 28) == 5u); // GT | SO
     and_interpreter.step(and_state);
     assert(and_state.gpr[6] == 0x80000000u);
     assert((and_state.cr >> 28) == 9u); // LT | SO
