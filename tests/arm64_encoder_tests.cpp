@@ -71,4 +71,37 @@ int main() {
     try { nr360::Arm64Encoder invalid; invalid.b_cond(4, 16); }
     catch (const std::invalid_argument&) { bad_condition = true; }
     assert(bad_condition);
+
+    // Relocation-style patching: offsets are relative to the branch PC.
+    nr360::Arm64Encoder relocations;
+    relocations.b(0);
+    relocations.b_cond(0, 1); // B.NE
+    relocations.patch_b(0, -8);
+    relocations.patch_b_cond(1, 12);
+    assert(relocations.words()[0] == 0x17fffffeu);
+    assert(relocations.words()[1] == 0x54000061u);
+    assert(relocations.bytes()[0] == 0xfe);
+    assert(relocations.bytes()[1] == 0xff);
+    assert(relocations.bytes()[4] == 0x61);
+    assert(relocations.bytes()[5] == 0x00);
+
+    bool bad_patch_kind = false;
+    try { relocations.patch_b(1, 4); }
+    catch (const std::invalid_argument&) { bad_patch_kind = true; }
+    assert(bad_patch_kind);
+
+    bool bad_patch_index = false;
+    try { relocations.patch_b(2, 4); }
+    catch (const std::out_of_range&) { bad_patch_index = true; }
+    assert(bad_patch_index);
+
+    bool bad_patch_alignment = false;
+    try { relocations.patch_b_cond(1, 6); }
+    catch (const std::invalid_argument&) { bad_patch_alignment = true; }
+    assert(bad_patch_alignment);
+
+    bool bad_patch_range = false;
+    try { relocations.patch_b_cond(1, 1 << 20); }
+    catch (const std::invalid_argument&) { bad_patch_range = true; }
+    assert(bad_patch_range);
 }
