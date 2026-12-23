@@ -22,6 +22,7 @@ enum class Op {
     MultiplyLowWord,
     Negate,
     ExtendSignHalfword,
+    ExtendSignByte,
     OrRegister,
     XorRegister,
     AndRegister,
