@@ -63,6 +63,25 @@ int main() {
     assert(state.gpr[22] == 19u);
     assert(state.pc == sizeof(program));
 
+    // Instruction alignment faults must be identical for vector and GuestMemory backends.
+    const auto rejects_unaligned_access = [](std::uint32_t instruction) {
+        nr360::GuestMemory guest_memory(64);
+        guest_memory.write32(0, instruction);
+        nr360::CpuState guest_state{};
+        guest_state.gpr[4] = 1; // deliberately misaligned effective address
+        nr360::Interpreter guest_interpreter(guest_memory);
+        try {
+            guest_interpreter.step(guest_state);
+        } catch (const std::out_of_range&) {
+            return true;
+        }
+        return false;
+    };
+    assert(rejects_unaligned_access((32u << 26) | (3u << 21) | (4u << 16))); // lwz
+    assert(rejects_unaligned_access((36u << 26) | (3u << 21) | (4u << 16))); // stw
+    assert(rejects_unaligned_access((40u << 26) | (3u << 21) | (4u << 16))); // lhz
+    assert(rejects_unaligned_access((44u << 26) | (3u << 21) | (4u << 16))); // sth
+
     std::vector<std::uint8_t> compare_memory(12);
     const std::uint32_t compare_program[] = {
         (11u << 26) | (23u << 16) | 0xffffu, // cmpwi cr0,r23,-1
