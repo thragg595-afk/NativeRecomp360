@@ -60,6 +60,8 @@ int main() {
 
     assert(nr360::decode_ppc(x_form(3, 4, 5, 235)).op == nr360::Op::MultiplyLowWord);
     assert(nr360::decode_ppc(x_form(3, 4, 0, 104)).op == nr360::Op::Negate);
+    const auto exts = nr360::decode_ppc(x_form(17, 18, 0, 922));
+    assert(exts.op == nr360::Op::ExtendSignHalfword && exts.rt == 17 && exts.ra == 18);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 124)).op == nr360::Op::NorRegister);
 
     const auto unsupported = nr360::decode_ppc(0xffffffffu);
