@@ -171,8 +171,9 @@ XexLoadedImage load_xex2_uncompressed_image(const std::vector<std::uint8_t>& byt
         if (virtual_address > image_size || span > image_size - virtual_address)
             throw std::runtime_error("PE section exceeds SizeOfImage");
     }
-    if (image_size > bytes.size() - pe)
-        throw std::runtime_error("XEX2 uncompressed PE basefile is truncated");
+    const std::size_t payload_size = bytes.size() - pe;
+    if (payload_size < headers_size || payload_size > image_size)
+        throw std::runtime_error("XEX2 uncompressed PE payload size is inconsistent with SizeOfImage");
 
     std::uint32_t image_base = pe_base;
     if (const auto* base = find_xex_optional_header(header, kImageBase))
@@ -188,8 +189,9 @@ XexLoadedImage load_xex2_uncompressed_image(const std::vector<std::uint8_t>& byt
     XexLoadedImage result;
     result.image_base = image_base;
     result.entry_point = entry_point;
-    result.image.assign(bytes.begin() + static_cast<std::ptrdiff_t>(pe),
-                        bytes.begin() + static_cast<std::ptrdiff_t>(pe + image_size));
+    result.image.assign(image_size, 0);
+    std::copy(bytes.begin() + static_cast<std::ptrdiff_t>(pe), bytes.end(),
+              result.image.begin());
     return result;
 }
 
