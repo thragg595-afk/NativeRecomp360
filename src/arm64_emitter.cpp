@@ -60,6 +60,18 @@ std::string emit_arm64(const Instruction& i) {
             << "    add w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
         break;
+    case Op::AddImmediateCarry:
+    case Op::AddImmediateCarryRecord:
+        load_gpr(out, i.ra, "w9");
+        out << "    ldr w10, =" << i.immediate << "\n"
+            << "    adds w11, w9, w10\n"
+            << "    cset w12, hs\n"
+            << "    ldr w13, [x21]\n"
+            << "    bfi w13, w12, #29, #1\n"
+            << "    str w13, [x21]\n";
+        store_gpr(out, i.rt, "w11");
+        if (i.op == Op::AddImmediateCarryRecord) emit_record_cr0(out);
+        break;
     case Op::AddImmediateShifted:
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
