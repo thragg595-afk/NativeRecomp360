@@ -88,6 +88,51 @@ int main() {
     run_state.pc = 0x4020u;
     assert(recompiler.run(run_state, program_memory, 5) == 5u);
     assert(run_state.pc == 0x4020u);
+    // Conditional branch taken when the selected CR bit is set.
+    program_memory.write32(0x4040u,
+        (16u << 26) | (12u << 21) | 8u | 8u); // bc BO=12, CR0[LT], +8
+    program_memory.write32(0x4044u, (14u << 26) | (6u << 21) | 1u);
+    program_memory.write32(0x4048u, (14u << 26) | (7u << 21) | 2u);
+    run_state = {};
+    run_state.pc = 0x4040u;
+    run_state.cr = 0x80000000u;
+    assert(recompiler.run(run_state, program_memory, 2) == 2u);
+    assert(run_state.gpr[6] == 0u && run_state.gpr[7] == 2u);
+
+    // The same branch falls through when its CR predicate is false.
+    run_state = {};
+    run_state.pc = 0x4040u;
+    assert(recompiler.run(run_state, program_memory, 2) == 2u);
+    assert(run_state.gpr[6] == 1u && run_state.gpr[7] == 0u);
+
+    // bclr and bcctr publish the indirect destination and resume there.
+    program_memory.write32(0x4050u,
+        (31u << 26) | (20u << 21) | (16u << 1)); // bclr, unconditional
+    program_memory.write32(0x4060u, (14u << 26) | (8u << 21) | 3u);
+    run_state = {};
+    run_state.pc = 0x4050u;
+    run_state.lr = 0x4060u;
+    assert(recompiler.run(run_state, program_memory, 2) == 2u);
+    assert(run_state.gpr[8] == 3u);
+
+    program_memory.write32(0x4070u,
+        (31u << 26) | (20u << 21) | (528u << 1)); // bcctr, unconditional
+    program_memory.write32(0x4080u, (14u << 26) | (9u << 21) | 4u);
+    run_state = {};
+    run_state.pc = 0x4070u;
+    run_state.ctr = 0x4080u;
+    assert(recompiler.run(run_state, program_memory, 2) == 2u);
+    assert(run_state.gpr[9] == 4u);
+
+    bool fetch_fault = false;
+    run_state.pc = 0x5000u;
+    try {
+        (void)recompiler.run(run_state, program_memory, 1);
+    } catch (const std::out_of_range&) {
+        fetch_fault = true;
+    }
+    assert(fetch_fault);
+    assert(run_state.pc == 0x5000u);
 #endif
 
     return 0;
