@@ -6,30 +6,13 @@
 namespace nr360 {
 
 enum class Op {
-    AddImmediate,
-    AddImmediateShifted,
-    MultiplyImmediate,
-    RotateLeftWordImmediateMask,
-    RotateLeftWordImmediateInsert,
-    OrImmediate,
-    OrImmediateShifted,
-    XorImmediate,
-    XorImmediateShifted,
-    LoadWordZero,
-    StoreWord,
-    Add,
-    SubtractFrom,
-    MultiplyLowWord,
-    Negate,
-    ExtendSignHalfword,
-    ExtendSignByte,
-    CountLeadingZerosWord,
-    OrRegister,
-    XorRegister,
-    AndRegister,
-    NorRegister,
-    Branch,
-    Unsupported
+    AddImmediate, AddImmediateShifted, MultiplyImmediate,
+    CompareImmediate, CompareLogicalImmediate,
+    RotateLeftWordImmediateMask, RotateLeftWordImmediateInsert,
+    OrImmediate, OrImmediateShifted, XorImmediate, XorImmediateShifted,
+    LoadWordZero, StoreWord, Add, SubtractFrom, MultiplyLowWord, Negate,
+    ExtendSignHalfword, ExtendSignByte, CountLeadingZerosWord,
+    OrRegister, XorRegister, AndRegister, NorRegister, Branch, Unsupported
 };
 
 struct Instruction {
@@ -37,6 +20,7 @@ struct Instruction {
     std::uint8_t rt{};
     std::uint8_t ra{};
     std::uint8_t rb{};
+    std::uint8_t crfd{};
     std::int16_t immediate{};
     std::uint8_t shift{};
     std::uint8_t mask_begin{};
