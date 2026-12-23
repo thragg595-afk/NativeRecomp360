@@ -167,11 +167,11 @@ std::string emit_arm64(const Instruction& i) {
     case Op::CompareLogicalImmediate: {
         load_gpr(out, i.ra, "w9");
         const bool logical = i.op == Op::CompareLogicalImmediate;
-        const auto immediate = logical
-            ? static_cast<unsigned>(static_cast<std::uint16_t>(i.immediate))
-            : static_cast<int>(i.immediate);
-        out << "    ldr w10, =" << immediate << "\n"
-            << "    cmp w9, w10\n"
+        if (logical)
+            out << "    ldr w10, =" << static_cast<unsigned>(static_cast<std::uint16_t>(i.immediate)) << "\n";
+        else
+            out << "    ldr w10, =" << static_cast<int>(i.immediate) << "\n";
+        out << "    cmp w9, w10\n"
             << "    cset w11, " << (logical ? "lo" : "lt") << "\n"
             << "    cset w14, " << (logical ? "hi" : "gt") << "\n"
             << "    cset w15, eq\n"
