@@ -86,22 +86,22 @@ XdvdfsEntry read_entry(const std::vector<std::uint8_t>& image,
     return entry;
 }
 
-std::vector<XdvdfsEntry> parse_root_entries(
+std::vector<XdvdfsEntry> parse_directory_table(
     const std::vector<std::uint8_t>& image, std::uint64_t partition_offset,
-    std::uint32_t root_sector, std::uint32_t root_size) {
-    if (root_sector == 0 && root_size == 0) return {};
-    if (root_sector == 0 || root_size == 0)
+    std::uint32_t directory_sector, std::uint32_t directory_size) {
+    if (directory_sector == 0 && directory_size == 0) return {};
+    if (directory_sector == 0 || directory_size == 0)
         throw std::runtime_error("inconsistent empty XDVDFS root directory");
 
     const auto table_offset = checked_add(partition_offset,
-        std::uint64_t(root_sector) * kSectorSize);
-    const auto table_end = checked_add(table_offset, root_size);
+        std::uint64_t(directory_sector) * kSectorSize);
+    const auto table_end = checked_add(table_offset, directory_size);
     if (table_end > image.size())
         throw std::runtime_error("XDVDFS root directory table exceeds image bounds");
 
     // Empty XDVDFS directory tables are represented by an all-0xFF
     // first entry (both subtree links are 0xFFFF).
-    if (root_size >= 4 &&
+    if (directory_size >= 4 &&
         le16(image, static_cast<std::size_t>(table_offset)) == 0xffffu &&
         le16(image, static_cast<std::size_t>(table_offset) + 2) == 0xffffu)
         return {};
@@ -116,7 +116,7 @@ std::vector<XdvdfsEntry> parse_root_entries(
     while (!stack.empty()) {
         auto& frame = stack.back();
         const auto absolute64 = checked_add(table_offset, frame.offset);
-        if (frame.offset > root_size || root_size - frame.offset < 14 ||
+        if (frame.offset > directory_size || directory_size - frame.offset < 14 ||
             absolute64 > image.size() || image.size() - static_cast<std::size_t>(absolute64) < 14)
             throw std::runtime_error("XDVDFS directory node is outside its table");
         const auto absolute = static_cast<std::size_t>(absolute64);
@@ -126,7 +126,7 @@ std::vector<XdvdfsEntry> parse_root_entries(
         auto validate_child = [&](std::uint16_t link) -> std::uint32_t {
             if (link == 0 || link == 0xffffu) return 0;
             const std::uint32_t child = std::uint32_t(link) * 4u;
-            if (child > root_size || root_size - child < 14)
+            if (child > directory_size || directory_size - child < 14)
                 throw std::runtime_error("invalid XDVDFS subtree link");
             return child;
         };
@@ -139,7 +139,7 @@ std::vector<XdvdfsEntry> parse_root_entries(
             frame.state = 1;
             if (left_offset != 0) stack.push_back({left_offset, 0});
         } else if (frame.state == 1) {
-            entries.push_back(read_entry(image, table_offset, root_size,
+            entries.push_back(read_entry(image, table_offset, directory_size,
                                          frame.offset, partition_offset));
             frame.state = 2;
             if (right_offset != 0) stack.push_back({right_offset, 0});
@@ -169,11 +169,46 @@ XdvdfsVolume parse_xdvdfs_volume(const std::vector<std::uint8_t>& image) {
         volume.partition_offset = partition_offset;
         volume.root_directory_sector = root_sector;
         volume.root_directory_size = root_size;
-        volume.root_entries = parse_root_entries(
+        volume.root_entries = parse_directory_table(
             image, partition_offset, root_sector, root_size);
         return volume;
     }
     throw std::runtime_error("no supported XDVDFS volume descriptor found");
+}
+
+
+std::vector<XdvdfsEntry> list_xdvdfs_entries_recursive(
+    const std::vector<std::uint8_t>& image, const XdvdfsVolume& volume) {
+    std::vector<XdvdfsEntry> result;
+    std::unordered_set<std::uint64_t> visited_directories;
+    std::size_t directory_count = 0;
+    constexpr std::size_t kMaxDirectories = 100000;
+
+    auto directory_key = [](std::uint32_t sector, std::uint32_t size) {
+        return (std::uint64_t(sector) << 32) | size;
+    };
+
+    auto walk = [&](auto&& self, std::uint32_t sector, std::uint32_t size,
+                    const std::string& parent_path) -> void {
+        if (sector == 0 && size == 0) return;
+        if (sector == 0 || size == 0)
+            throw std::runtime_error("inconsistent XDVDFS directory metadata");
+        if (++directory_count > kMaxDirectories)
+            throw std::runtime_error("XDVDFS directory count limit exceeded");
+        if (!visited_directories.insert(directory_key(sector, size)).second)
+            throw std::runtime_error("cyclic or shared XDVDFS directory table");
+
+        auto entries = parse_directory_table(image, volume.partition_offset, sector, size);
+        for (auto& entry : entries) {
+            entry.path = parent_path.empty() ? entry.name : parent_path + "/" + entry.name;
+            result.push_back(entry);
+            if (entry.is_directory)
+                self(self, entry.start_sector, entry.size, entry.path);
+        }
+    };
+
+    walk(walk, volume.root_directory_sector, volume.root_directory_size, "");
+    return result;
 }
 
 } // namespace nr360
