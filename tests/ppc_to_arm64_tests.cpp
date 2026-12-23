@@ -162,6 +162,26 @@ int main() {
     assert(word_at(complement_logic, 7) == 0x2a2a03eau); // mvn w10,w10
     assert(word_at(complement_logic, 8) == 0x2a0a012bu); // orr w11,w9,w10
 
+    const auto shifts = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (24u << 1), // slw r4,r3,r5
+        (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (536u << 1) // srw r7,r6,r8
+    }, 0x3f90);
+    assert(shifts.size() == 16u * 4u);
+    assert(word_at(shifts, 2) == 0x1aca212bu); // lslv w11,w9,w10
+    assert(word_at(shifts, 6) == 0x1a9f016bu); // csel w11,w11,wzr,eq
+    assert(word_at(shifts, 10) == 0x1aca252bu); // lsrv w11,w9,w10
+    assert(word_at(shifts, 14) == 0x1a9f016bu);
+
+    bool shift_record_unsupported = false;
+    try {
+        (void)compiler.compile_block({
+            (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (24u << 1) | 1u
+        }, 0x3fc0);
+    } catch (const std::runtime_error&) {
+        shift_record_unsupported = true;
+    }
+    assert(shift_record_unsupported);
+
     // PPC effective addresses are 32-bit and wrap at 0xffffffff.
     // The branch at 0xfffffffc targets the second instruction at address 0.
     const auto wrapped_branch = compiler.compile_block(
