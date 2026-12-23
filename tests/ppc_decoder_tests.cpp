@@ -68,7 +68,11 @@ int main() {
     assert(cntlzw.op == nr360::Op::CountLeadingZerosWord && cntlzw.rt == 21 && cntlzw.ra == 22);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 124)).op == nr360::Op::NorRegister);
 
-    const auto cmpi = nr360::decode_ppc((11u << 26) | (2u << 23) | (7u << 16) | 0xfffeu);
+    const auto bc = nr360::decode_ppc((16u << 26) | (12u << 21) | (2u << 16) | 0xfffcu);
+    assert(bc.op == nr360::Op::BranchConditional);
+    assert(bc.branch_options == 12 && bc.condition_bit == 2);
+    assert(bc.branch_target == 0xfffffffcu);
+\n    const auto cmpi = nr360::decode_ppc((11u << 26) | (2u << 23) | (7u << 16) | 0xfffeu);
     assert(cmpi.op == nr360::Op::CompareImmediate);
     assert(cmpi.crfd == 2 && cmpi.ra == 7 && cmpi.immediate == -2);
 
