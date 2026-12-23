@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <stdexcept>
 #include <vector>
 
 static std::uint32_t m_form(unsigned rs, unsigned ra, unsigned sh, unsigned mb, unsigned me) {
