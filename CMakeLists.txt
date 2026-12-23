@@ -11,6 +11,7 @@ add_library(recomp_core
     src/guest_memory.cpp
     src/jit_memory.cpp
     src/arm64_emitter.cpp
+    src/arm64_encoder.cpp
     src/xex.cpp
     src/xdvdfs.cpp
 )
@@ -31,6 +32,11 @@ add_executable(cpu_tests tests/cpu_tests.cpp)
 target_link_libraries(cpu_tests PRIVATE recomp_core)
 target_compile_options(cpu_tests PRIVATE -UNDEBUG)
 add_test(NAME cpu_tests COMMAND cpu_tests)
+
+add_executable(arm64_encoder_tests tests/arm64_encoder_tests.cpp)
+target_link_libraries(arm64_encoder_tests PRIVATE recomp_core)
+target_compile_options(arm64_encoder_tests PRIVATE -UNDEBUG)
+add_test(NAME arm64_encoder_tests COMMAND arm64_encoder_tests)
 
 add_executable(backend_tests tests/backend_tests.cpp)
 target_link_libraries(backend_tests PRIVATE recomp_core)
