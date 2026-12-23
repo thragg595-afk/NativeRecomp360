@@ -51,6 +51,7 @@ int main() {
     assert(word_at(arithmetic_x, 2) == 0x4b09014bu); // sub w11, w10, w9
     assert(word_at(arithmetic_x, 3) == 0xb9000e6bu);
     assert(word_at(arithmetic_x, 6) == 0x1b0a7d2bu); // mul w11, w9, w10
+    assert(word_at(arithmetic_x, 8) == 0x4b0903ebu); // sub w11, wzr, w9
     assert(word_at(arithmetic_x, 10) == 0xb9000e6bu);
 
     const auto unary = compiler.compile_block(
