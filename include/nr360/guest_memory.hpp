@@ -9,6 +9,10 @@ namespace nr360 {
 // Bounded, big-endian byte-addressable memory for a 32-bit guest address space.
 class GuestMemory {
 public:
+    static constexpr std::size_t xbox360_ram_capacity = 512ull * 1024ull * 1024ull;
+    static GuestMemory create_xbox360(std::size_t requested_size = xbox360_ram_capacity,
+                                      std::uint32_t guest_base = 0);
+
     explicit GuestMemory(std::size_t size, std::uint32_t guest_base = 0);
     explicit GuestMemory(std::vector<std::uint8_t> bytes, std::uint32_t guest_base = 0);
 
