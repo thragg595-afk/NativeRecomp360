@@ -106,6 +106,31 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         store_gpr(out, i.ra, 11);
         return;
     }
+    case Op::NorRegister:
+        if (i.record)
+            throw std::runtime_error("record-form PowerPC instruction requires CR update");
+        load_gpr(out, i.rt, 9);
+        load_gpr(out, i.rb, 10);
+        out.orr_w(11, 9, 10);
+        out.mvn_w(11, 11);
+        store_gpr(out, i.ra, 11);
+        return;
+    case Op::ExtendSignHalfword:
+    case Op::ExtendSignByte:
+        if (i.record)
+            throw std::runtime_error("record-form PowerPC instruction requires CR update");
+        load_gpr(out, i.rt, 9);
+        if (i.op == Op::ExtendSignHalfword) out.sxth_w(11, 9);
+        else out.sxtb_w(11, 9);
+        store_gpr(out, i.ra, 11);
+        return;
+    case Op::CountLeadingZerosWord:
+        if (i.record)
+            throw std::runtime_error("record-form PowerPC instruction requires CR update");
+        load_gpr(out, i.rt, 9);
+        out.clz_w(11, 9);
+        store_gpr(out, i.ra, 11);
+        return;
     case Op::Branch: {
         if (i.link)
             throw std::runtime_error("linked PowerPC branch is not supported by this backend");
