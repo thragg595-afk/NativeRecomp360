@@ -597,4 +597,47 @@ int main() {
            (((extended_integer_state.gpr[15] == 0u) ? 2u :
              ((extended_integer_state.gpr[15] & 0x80000000u) ? 8u : 4u)) | 1u));
 
+
+    // OE overflow checks must use original source operands when RT aliases RA.
+    std::vector<std::uint8_t> aliased_overflow_memory(3u * 4u);
+    const std::uint32_t aliased_overflow_program[] = {
+        x_form(3, 3, 5, 138 | 512), // addeo r3,r3,r5
+        x_form(4, 4, 0, 202 | 512), // addzeo r4,r4
+        x_form(6, 6, 0, 234 | 512)  // addmeo r6,r6
+    };
+    for (unsigned i = 0; i < 3; ++i) {
+        const auto w = aliased_overflow_program[i];
+        aliased_overflow_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        aliased_overflow_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        aliased_overflow_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        aliased_overflow_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::Interpreter aliased_overflow_interpreter(aliased_overflow_memory);
+    nr360::CpuState addeo_alias_state{};
+    addeo_alias_state.pc = 0u;
+    addeo_alias_state.gpr[3] = 0x7fffffffu;
+    addeo_alias_state.gpr[5] = 0u;
+    addeo_alias_state.xer = 1u << 29;
+    aliased_overflow_interpreter.step(addeo_alias_state);
+    assert(addeo_alias_state.gpr[3] == 0x80000000u);
+    assert((addeo_alias_state.xer & (1u << 30)) != 0u);
+    assert((addeo_alias_state.xer & (1u << 31)) != 0u);
+
+    nr360::CpuState addzeo_alias_state{};
+    addzeo_alias_state.pc = 4u;
+    addzeo_alias_state.gpr[4] = 0x7fffffffu;
+    addzeo_alias_state.xer = 1u << 29;
+    aliased_overflow_interpreter.step(addzeo_alias_state);
+    assert(addzeo_alias_state.gpr[4] == 0x80000000u);
+    assert((addzeo_alias_state.xer & (1u << 30)) != 0u);
+    assert((addzeo_alias_state.xer & (1u << 31)) != 0u);
+
+    nr360::CpuState addmeo_alias_state{};
+    addmeo_alias_state.pc = 8u;
+    addmeo_alias_state.gpr[6] = 0x80000000u;
+    aliased_overflow_interpreter.step(addmeo_alias_state);
+    assert(addmeo_alias_state.gpr[6] == 0x7fffffffu);
+    assert((addmeo_alias_state.xer & (1u << 30)) != 0u);
+    assert((addmeo_alias_state.xer & (1u << 31)) != 0u);
+
 }
