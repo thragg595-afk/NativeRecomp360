@@ -244,8 +244,13 @@ std::string external_block_symbol(std::uint32_t address) {
 
 std::string emit_arm64_block(const std::vector<Instruction>& instructions,
                              std::uint32_t guest_start_address) {
-    if (instructions.size() > (std::numeric_limits<std::uint32_t>::max() / 4u))
-        throw std::invalid_argument("PowerPC block is too large");
+    if (!instructions.empty()) {
+        const auto last_offset =
+            static_cast<std::uint64_t>(instructions.size() - 1u) * 4u;
+        if (last_offset >
+            std::uint64_t(std::numeric_limits<std::uint32_t>::max() - guest_start_address))
+            throw std::invalid_argument("PowerPC block crosses the 32-bit guest address boundary");
+    }
 
     std::unordered_map<std::uint32_t, bool> local_addresses;
     for (std::size_t index = 0; index < instructions.size(); ++index) {
