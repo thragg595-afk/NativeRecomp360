@@ -163,6 +163,14 @@ int main() {
     assert(branch_block.find("ldr w9, =4100\n    str w9, [x23]\n") != std::string::npos);
     assert(branch_block.find("b .Lnr360_guest_00001008\n") != std::string::npos);
 
+    bool wrapped_block_rejected = false;
+    try {
+        (void)emit_arm64_block({block_addi, block_addi}, 0xfffffffcu);
+    } catch (const std::invalid_argument&) {
+        wrapped_block_rejected = true;
+    }
+    assert(wrapped_block_rejected);
+
     Instruction bc{};
     bc.op = Op::BranchConditional;
     bc.branch_target = 8;
