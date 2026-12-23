@@ -365,7 +365,6 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
             out.orr_w(12, 12, 14);
             emit_u32(out, 14, 31);
             out.lslv_w(12, 12, 14);
-            load_cpu_field(out, offsetof(CpuState, xer), 13);
             emit_u32(out, 14, ~(1u << 31));
             out.and_w(13, 13, 14);
             out.orr_w(13, 13, 12);
