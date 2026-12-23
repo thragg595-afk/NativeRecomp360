@@ -221,6 +221,76 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         out.mul_w(11, 9, 10);
         store_gpr(out, i.rt, 11);
         return;
+    case Op::AddCarry:
+    case Op::AddExtended:
+    case Op::SubtractFromCarry:
+    case Op::SubtractFromExtended: {
+        load_gpr(out, i.ra, 9);
+        load_gpr(out, i.rb, 10);
+        if (i.op == Op::AddCarry || i.op == Op::AddExtended) {
+            if (i.op == Op::AddExtended) {
+                load_cpu_field(out, offsetof(CpuState, xer), 13);
+                emit_u32(out, 14, 29);
+                out.lsrv_w(14, 13, 14);
+                emit_u32(out, 13, 1);
+                out.and_w(14, 14, 13); // carry-in
+            } else {
+                emit_u32(out, 14, 0);
+            }
+            out.add_w(11, 9, 10);       // partial sum
+            out.cmp_w(11, 9);
+            out.cset_w(12, 3);          // carry from RA + RB
+            if (i.op == Op::AddExtended) {
+                out.add_w(10, 11, 14);  // add carry-in
+                out.cmp_w(10, 11);
+                out.cset_w(13, 3);      // carry from adding carry-in
+                out.orr_w(12, 12, 13);
+                store_gpr(out, i.rt, 10);
+            } else {
+                store_gpr(out, i.rt, 11);
+            }
+        } else {
+            // PowerPC subtract-from computes RB - RA.
+            out.sub_w(11, 10, 9);
+            out.cmp_w(10, 9);
+            if (i.op == Op::SubtractFromCarry) {
+                out.cset_w(12, 2); // HS: RB >= RA (no borrow)
+            } else {
+                // subfe computes RB - RA - 1 + CA_in. CA_out is
+                // RB > RA when CA_in=0, and RB >= RA when CA_in=1.
+                out.cset_w(12, 8); // HI: RB > RA
+                out.cset_w(13, 2); // HS: RB >= RA
+                load_cpu_field(out, offsetof(CpuState, xer), 14);
+                emit_u32(out, 9, 29);
+                out.lsrv_w(14, 14, 9);
+                emit_u32(out, 9, 1);
+                out.and_w(14, 14, 9);
+                out.cmp_w(14, 31);
+                out.csel_w(12, 13, 12, 1); // NE selects HS when CA_in=1
+                // result = (RB - RA) - 1 + CA_in
+                emit_u32(out, 9, 1);
+                out.sub_w(11, 11, 9);
+                out.add_w(11, 11, 14);
+            }
+            store_gpr(out, i.rt, 11);
+        }
+
+        // Update only XER[CA], leaving OV, SO and reserved bits untouched.
+        load_cpu_field(out, offsetof(CpuState, xer), 13);
+        emit_u32(out, 14, ~(1u << 29));
+        out.and_w(13, 13, 14);
+        emit_u32(out, 14, 29);
+        out.lslv_w(12, 12, 14);
+        out.orr_w(13, 13, 12);
+        store_cpu_field(out, offsetof(CpuState, xer), 13);
+
+        if (i.record) {
+            if (i.op == Op::AddExtended) out.cmp_w(10, 31);
+            else out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
+        }
+        return;
+    }
     case Op::AddZeroExtended:
     case Op::AddMinusOneExtended: {
         load_gpr(out, i.ra, 9);
