@@ -24,24 +24,30 @@ enable_testing()
 
 add_executable(ppc_decoder_tests tests/ppc_decoder_tests.cpp)
 target_link_libraries(ppc_decoder_tests PRIVATE recomp_core)
+target_compile_options(ppc_decoder_tests PRIVATE -UNDEBUG)
 add_test(NAME ppc_decoder_tests COMMAND ppc_decoder_tests)
 
 add_executable(cpu_tests tests/cpu_tests.cpp)
 target_link_libraries(cpu_tests PRIVATE recomp_core)
+target_compile_options(cpu_tests PRIVATE -UNDEBUG)
 add_test(NAME cpu_tests COMMAND cpu_tests)
 
 add_executable(backend_tests tests/backend_tests.cpp)
 target_link_libraries(backend_tests PRIVATE recomp_core)
+target_compile_options(backend_tests PRIVATE -UNDEBUG)
 add_test(NAME backend_tests COMMAND backend_tests)
 
 add_executable(xdvdfs_tests tests/xdvdfs_tests.cpp)
 target_link_libraries(xdvdfs_tests PRIVATE recomp_core)
+target_compile_options(xdvdfs_tests PRIVATE -UNDEBUG)
 add_test(NAME xdvdfs_tests COMMAND xdvdfs_tests)
 
 add_executable(guest_memory_tests tests/guest_memory_tests.cpp)
 target_link_libraries(guest_memory_tests PRIVATE recomp_core)
+target_compile_options(guest_memory_tests PRIVATE -UNDEBUG)
 add_test(NAME guest_memory_tests COMMAND guest_memory_tests)
 
 add_executable(jit_memory_tests tests/jit_memory_tests.cpp)
 target_link_libraries(jit_memory_tests PRIVATE recomp_core)
+target_compile_options(jit_memory_tests PRIVATE -UNDEBUG)
 add_test(NAME jit_memory_tests COMMAND jit_memory_tests)
