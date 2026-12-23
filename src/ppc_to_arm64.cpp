@@ -164,7 +164,7 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         store_gpr(out, i.ra, 11);
         out.cmp_w(11, 31);
         // andi. / andis. are logical record forms and always update CR0.
-        write_cr_field_from_flags(out, 0, -1, 1, 0);
+        write_cr_field_from_flags(out, 0, 11, 12, 0);
         return;
     }
     case Op::AddImmediateCarry:
@@ -238,7 +238,7 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         store_gpr(out, i.ra, 11);
         if (i.record) {
             out.cmp_w(11, 31);
-            write_cr_field_from_flags(out, 0, -1, 1, 0);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
         }
         return;
     }
@@ -504,7 +504,7 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         store_gpr(out, i.ra, 11);
         if (i.record) {
             out.cmp_w(11, 31);
-            write_cr_field_from_flags(out, 0, -1, 1, 0);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
         }
         return;
     }
@@ -531,7 +531,7 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         store_gpr(out, i.ra, 11);
         if (i.record) {
             out.cmp_w(11, 31);
-            write_cr_field_from_flags(out, 0, -1, 1, 0);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
         }
         return;
     }
@@ -572,7 +572,7 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         store_gpr(out, i.ra, 11);
         if (i.record) {
             out.cmp_w(11, 31);
-            write_cr_field_from_flags(out, 0, -1, 1, 0);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
         }
         return;
     case Op::ExtendSignHalfword:
