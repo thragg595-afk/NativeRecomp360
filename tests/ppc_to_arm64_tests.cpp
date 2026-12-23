@@ -207,6 +207,25 @@ int main() {
     assert(logical_record.size() > 5u * 4u);
     assert(word_at(logical_record, 4) == 0xb900126bu); // store result in r4
 
+    // addic/addic. and subfic update XER[CA] in native code.
+    const auto xer_carry = compiler.compile_block({
+        (12u << 26) | (3u << 21) | (4u << 16) | 0xffffu, // addic r3,r4,-1
+        (13u << 26) | (5u << 21) | (6u << 16) | 1u, // addic. r5,r6,1
+        (8u << 26) | (7u << 21) | (8u << 16) | 0xfffeu // subfic r7,r8,-2
+    }, 0x3fa8);
+    const auto xer_load = 0xb9400000u |
+        ((offsetof(nr360::CpuState, xer) / 4u) << 10) | (20u << 5) | 13u;
+    const auto xer_store = 0xb9000000u |
+        ((offsetof(nr360::CpuState, xer) / 4u) << 10) | (20u << 5) | 13u;
+    bool saw_xer_load = false;
+    bool saw_xer_store = false;
+    for (std::size_t n = 0; n < xer_carry.size() / 4u; ++n) {
+        saw_xer_load |= word_at(xer_carry, n) == xer_load;
+        saw_xer_store |= word_at(xer_carry, n) == xer_store;
+    }
+    assert(saw_xer_load && saw_xer_store);
+    assert(xer_carry.size() > 3u * 16u * 4u);
+
     // mfcr reads the whole CR and mtcrf replaces only selected CR fields.
     const auto cr_transfers = compiler.compile_block({
         (31u << 26) | (3u << 21) | (19u << 1), // mfcr r3
