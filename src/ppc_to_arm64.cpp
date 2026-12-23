@@ -32,12 +32,10 @@ void store_gpr(Arm64Encoder& out, unsigned guest_reg, unsigned host_reg) {
 std::uint32_t branch_destination(const Instruction& instruction,
                                  std::uint32_t guest_pc) {
     if (instruction.absolute) return instruction.branch_target;
-    const auto displacement = static_cast<std::int32_t>(instruction.branch_target);
-    const auto destination = static_cast<std::int64_t>(guest_pc) + displacement;
-    if (destination < 0 ||
-        destination > static_cast<std::int64_t>(std::numeric_limits<std::uint32_t>::max()))
-        throw std::out_of_range("PowerPC branch target wraps guest address space");
-    return static_cast<std::uint32_t>(destination);
+    // PowerPC is a 32-bit architecture: relative effective-address
+    // calculation wraps modulo 2^32 rather than trapping at the address-space
+    // boundary.
+    return guest_pc + instruction.branch_target;
 }
 
 void emit_instruction(Arm64Encoder& out, const Instruction& i,
@@ -167,10 +165,10 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
     std::uint32_t guest_start_address) const {
     if ((guest_start_address & 3u) != 0)
         throw std::invalid_argument("guest block address must be 4-byte aligned");
-    if (ppc_words.size() >
-        (static_cast<std::uint64_t>(std::numeric_limits<std::uint32_t>::max()) -
-         guest_start_address) / 4u + 1u)
-        throw std::out_of_range("PowerPC block exceeds guest address space");
+    // A 32-bit PPC instruction address wraps at 0xffffffff. A block
+    // cannot contain more than 2^30 distinct aligned instruction addresses.
+    if (ppc_words.size() > (std::uint64_t{1} << 30))
+        throw std::length_error("PowerPC block contains more than the address space");
 
     Arm64Encoder out;
     std::unordered_map<std::uint32_t, std::size_t> guest_to_native;
@@ -180,7 +178,8 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
     for (std::size_t index = 0; index < ppc_words.size(); ++index) {
         const auto guest_pc = static_cast<std::uint32_t>(
             static_cast<std::uint64_t>(guest_start_address) + index * 4u);
-        guest_to_native.emplace(guest_pc, out.words().size());
+        if (!guest_to_native.emplace(guest_pc, out.words().size()).second)
+            throw std::invalid_argument("PowerPC block contains duplicate wrapped guest addresses");
         const auto decoded = decode_ppc(ppc_words[index]);
         emit_instruction(out, decoded, guest_pc, branches);
     }
