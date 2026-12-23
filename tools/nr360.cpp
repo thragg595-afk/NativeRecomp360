@@ -12,6 +12,7 @@
 #include <string>
 #include <stdexcept>
 #include <vector>
+#include <unordered_set>
 
 namespace {
 std::vector<std::uint8_t> read_file(const std::string& path) {
@@ -49,6 +50,7 @@ void validate_output_relative_path(const std::filesystem::path& relative) {
     for (const auto& component : relative) {
         const auto part = component.string();
         if (part.empty() || part == "." || part == ".." ||
+            part.find('/') != std::string::npos ||
             part.find('\\') != std::string::npos ||
             part.find(':') != std::string::npos ||
             part.find('\0') != std::string::npos)
@@ -69,10 +71,19 @@ int extract_xdvdfs(const std::string& image_path, const std::string& output_path
 
     std::size_t directory_count = 0;
     std::size_t file_count = 0;
+    std::unordered_set<std::string> seen_paths;
 
     for (const auto& entry : entries) {
+        if (entry.name.find('/') != std::string::npos ||
+            entry.name.find('\\') != std::string::npos ||
+            entry.name.find(':') != std::string::npos ||
+            entry.name.find('\0') != std::string::npos ||
+            entry.name == "." || entry.name == "..")
+            throw std::runtime_error("unsafe XDVDFS filename");
         const std::filesystem::path relative(entry.path);
         validate_output_relative_path(relative);
+        if (!seen_paths.insert(relative.generic_string()).second)
+            throw std::runtime_error("duplicate XDVDFS path");
         const auto destination = root / relative;
 
         if (entry.is_directory) {
@@ -105,7 +116,7 @@ int extract_xdvdfs(const std::string& image_path, const std::string& output_path
 
     std::cout << "Extracted " << file_count << " files and " << directory_count
               << " directories to " << root.string() << "\n"
-              << "Note: raw stored file bytes only; no decryption, decompression, or security bypass.\\n";
+              << "Note: raw stored file bytes only; no decryption, decompression, or security bypass.\n";
     return 0;
 }
 
