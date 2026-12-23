@@ -1,4 +1,5 @@
 #include "nr360/ppc_to_arm64.hpp"
+#include "nr360/cpu.hpp"
 
 #include <cassert>
 #include <cstdint>
@@ -181,6 +182,37 @@ int main() {
         shift_record_unsupported = true;
     }
     assert(shift_record_unsupported);
+
+    // LR/CTR moves access the special-register fields through x20, the
+    // CpuState pointer supplied by the dynamic-recompiler calling convention.
+    const auto special_registers = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (8u << 16) | (339u << 1), // mflr r3
+        (31u << 26) | (4u << 21) | (8u << 16) | (467u << 1), // mtlr r4
+        (31u << 26) | (5u << 21) | (9u << 16) | (339u << 1), // mfctr r5
+        (31u << 26) | (6u << 21) | (9u << 16) | (467u << 1)  // mtctr r6
+    }, 0x3fa0);
+    assert(special_registers.size() == 8u * 4u);
+    assert(word_at(special_registers, 0) ==
+           (0xb9400000u | ((offsetof(nr360::CpuState, lr) / 4u) << 10) | (20u << 5) | 9u));
+    assert(word_at(special_registers, 1) == 0xb9000e69u); // str w9, [x19, #12]
+    assert(word_at(special_registers, 2) == 0xb9401269u); // ldr w9, [x19, #16]
+    assert(word_at(special_registers, 3) ==
+           (0xb9000000u | ((offsetof(nr360::CpuState, lr) / 4u) << 10) | (20u << 5) | 9u));
+    assert(word_at(special_registers, 4) ==
+           (0xb9400000u | ((offsetof(nr360::CpuState, ctr) / 4u) << 10) | (20u << 5) | 9u));
+    assert(word_at(special_registers, 5) == 0xb9001669u); // str w9, [x19, #20]
+    assert(word_at(special_registers, 6) == 0xb9401a69u); // ldr w9, [x19, #24]
+    assert(word_at(special_registers, 7) ==
+           (0xb9000000u | ((offsetof(nr360::CpuState, ctr) / 4u) << 10) | (20u << 5) | 9u));
+
+    // A linked branch records the guest return address in CpuState::lr.
+    const auto linked_branch = compiler.compile_block({0x48000005u}, 0x4100);
+    assert(linked_branch.size() == 4u * 4u);
+    assert(word_at(linked_branch, 0) == 0x52802009u); // movz w9, #0x4104
+    assert(word_at(linked_branch, 1) == 0x72a08209u); // movk w9, #0x4104 high half
+    assert(word_at(linked_branch, 2) ==
+           (0xb9000000u | ((offsetof(nr360::CpuState, lr) / 4u) << 10) | (20u << 5) | 9u));
+    assert(word_at(linked_branch, 3) == 0x14000000u); // b to the block's own address
 
     // PPC effective addresses are 32-bit and wrap at 0xffffffff.
     // The branch at 0xfffffffc targets the second instruction at address 0.
