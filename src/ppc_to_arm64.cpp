@@ -71,7 +71,11 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     case Op::AndRegister: {
         if (i.record)
             throw std::runtime_error("record-form PowerPC instruction requires CR update");
-        const unsigned destination = i.ra;
+        // PPC arithmetic X-form writes RT (rD); logical X-form writes RA.
+        // The decoder stores the encoded RT/RS field in i.rt for both forms.
+        const unsigned destination =
+            (i.op == Op::OrRegister || i.op == Op::XorRegister ||
+             i.op == Op::AndRegister) ? i.ra : i.rt;
         load_gpr(out, i.rt, 9);
         load_gpr(out, i.rb, 10);
         switch (i.op) {
