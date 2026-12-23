@@ -12,6 +12,10 @@ int main() {
     encoder.movz_w(0, 0x1234);       // movz w0, #0x1234
     encoder.movk_w(1, 0xabcd, 16);   // movk w1, #0xabcd, lsl #16
     encoder.cmp_w(2, 3);             // cmp w2, w3
+    encoder.mvn_w(3, 4);
+    encoder.sxth_w(5, 6);
+    encoder.sxtb_w(7, 8);
+    encoder.clz_w(9, 10);
     encoder.ldr_w(9, 10, 12);        // ldr w9, [x10, #12]
     encoder.str_w(11, 12, 16);       // str w11, [x12, #16]
     encoder.b(16);                   // b +16
