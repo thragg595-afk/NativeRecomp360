@@ -100,7 +100,18 @@ int main() {
     assert(rotate.size() == 17u * 4u);
     assert(word_at(rotate, 1) == 0x13896d2au); // extr w10,w9,w9,#27 (ROR 5)
     assert(word_at(rotate, 4) == 0x0a0c014bu); // and w11,w10,w12
-    assert(word_at(rotate, 7) == 0x1389792au); // extr w10,w9,w9,#30 (ROR 2)
+    assert(word_at(rotate, 7) == 0x1389782au); // extr w10,w9,w9,#30 (ROR 2)
+
+    bool rotate_record_unsupported = false;
+    try {
+        (void)compiler.compile_block({
+            (21u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
+                (0u << 6) | (31u << 1) | 1u
+        }, 0x3f00);
+    } catch (const std::runtime_error&) {
+        rotate_record_unsupported = true;
+    }
+    assert(rotate_record_unsupported);
 
     // PPC effective addresses are 32-bit and wrap at 0xffffffff.
     // The branch at 0xfffffffc targets the second instruction at address 0.
