@@ -60,7 +60,7 @@ XdvdfsEntry read_entry(const std::vector<std::uint8_t>& image,
         throw std::runtime_error("truncated XDVDFS directory entry");
     const auto p = static_cast<std::size_t>(p64);
     const auto name_length = image[p + 13];
-    if (name_length == 0 || name_length > 255)
+    if (name_length == 0)
         throw std::runtime_error("invalid XDVDFS filename length");
     const std::uint32_t raw_size = 14u + name_length;
     const std::uint32_t aligned_size = (raw_size + 3u) & ~3u;
