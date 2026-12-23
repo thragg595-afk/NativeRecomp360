@@ -20,6 +20,14 @@ int main() {
     }
     assert(rejected);
     assert(recompiler.cached_blocks() == 0);
+    nr360::GuestMemory memory(64, 0x1000u);
+    bool run_rejected = false;
+    try {
+        (void)recompiler.run(state, memory, 4);
+    } catch (const std::runtime_error&) {
+        run_rejected = true;
+    }
+    assert(run_rejected);
 #endif
 
 #if defined(__aarch64__) || defined(_M_ARM64)
@@ -60,6 +68,26 @@ int main() {
     }
     assert(jit_memory_fault);
     assert(memory_state.pc == 0x3000u);
+
+    // Dispatcher execution fetches from guest memory and observes stop PC.
+    nr360::GuestMemory program_memory(64, 0x4000u);
+    program_memory.write32(0x4000u, (14u << 26) | (3u << 21) | 5u); // addi r3,0,5
+    program_memory.write32(0x4004u, 0x48000008u); // b 0x400c
+    program_memory.write32(0x4008u, (14u << 26) | (4u << 21) | 99u); // skipped
+    program_memory.write32(0x400cu, (14u << 26) | (5u << 21) | 7u); // addi r5,0,7
+    nr360::CpuState run_state{};
+    run_state.pc = 0x4000u;
+    assert(recompiler.run(run_state, program_memory, 8, 0x4010u) == 3u);
+    assert(run_state.gpr[3] == 5u);
+    assert(run_state.gpr[4] == 0u);
+    assert(run_state.gpr[5] == 7u);
+    assert(run_state.pc == 0x4010u);
+
+    // A self-branch must consume one budget unit per dispatch, not spin in JIT.
+    program_memory.write32(0x4020u, 0x48000000u);
+    run_state.pc = 0x4020u;
+    assert(recompiler.run(run_state, program_memory, 5) == 5u);
+    assert(run_state.pc == 0x4020u);
 #endif
 
     return 0;
