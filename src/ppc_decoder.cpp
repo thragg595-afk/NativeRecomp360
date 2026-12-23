@@ -31,12 +31,14 @@ Instruction decode_ppc(std::uint32_t word) {
         out.shift = static_cast<std::uint8_t>((word >> 11) & 0x1f);
         out.mask_begin = static_cast<std::uint8_t>((word >> 6) & 0x1f);
         out.mask_end = static_cast<std::uint8_t>((word >> 1) & 0x1f);
+        out.record = (word & 1u) != 0;
         break;
     case 21: // rlwinm
         out.op = Op::RotateLeftWordImmediateMask;
         out.shift = static_cast<std::uint8_t>((word >> 11) & 0x1f);
         out.mask_begin = static_cast<std::uint8_t>((word >> 6) & 0x1f);
         out.mask_end = static_cast<std::uint8_t>((word >> 1) & 0x1f);
+        out.record = (word & 1u) != 0;
         break;
     case 8: // subfic
         out.op = Op::SubtractFromImmediateCarry;
