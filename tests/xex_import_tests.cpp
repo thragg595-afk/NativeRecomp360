@@ -86,6 +86,7 @@ int main() {
     } catch (const std::runtime_error&) {
         rejected = true;
     }
+    assert(rejected);
 
     rejected = false;
     auto truncated = unresolved_image;
