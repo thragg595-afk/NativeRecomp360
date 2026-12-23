@@ -141,6 +141,40 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         write_cr_field_from_flags(out, 0, -1, 1, 0);
         return;
     }
+    case Op::AddImmediateCarry:
+    case Op::AddImmediateCarryRecord:
+    case Op::SubtractFromImmediateCarry: {
+        load_gpr(out, i.ra, 9);
+        const auto immediate = static_cast<std::uint32_t>(
+            static_cast<std::int32_t>(i.immediate));
+        emit_u32(out, 10, immediate);
+        if (i.op == Op::SubtractFromImmediateCarry) {
+            // subfic computes SI - RA; CA is set when the unsigned
+            // subtraction does not borrow.
+            out.sub_w(11, 10, 9);
+            out.cmp_w(10, 9);
+            out.cset_w(12, 2); // HS: SI >= RA
+        } else {
+            // addic computes RA + SI; unsigned carry is result < RA.
+            out.add_w(11, 9, 10);
+            out.cmp_w(11, 9);
+            out.cset_w(12, 3); // LO: result < RA
+        }
+        store_gpr(out, i.rt, 11);
+        // XER[CA] is bit 29. Preserve every other XER bit.
+        load_cpu_field(out, offsetof(CpuState, xer), 13);
+        emit_u32(out, 14, ~(1u << 29));
+        out.and_w(13, 13, 14);
+        emit_u32(out, 14, 29);
+        out.lslv_w(12, 12, 14);
+        out.orr_w(13, 13, 12);
+        store_cpu_field(out, offsetof(CpuState, xer), 13);
+        if (i.op == Op::AddImmediateCarryRecord) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
+        }
+        return;
+    }
     case Op::AddImmediate:
     case Op::AddImmediateShifted: {
         if (i.ra == 0) out.movz_w(9, 0);
