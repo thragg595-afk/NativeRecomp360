@@ -39,6 +39,7 @@ struct Instruction {
     bool absolute{};
     bool link{};
     bool record{};
+    bool overflow{};
     std::uint32_t raw{};
 };
 
