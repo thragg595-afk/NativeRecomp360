@@ -33,6 +33,9 @@ struct Instruction {
     std::uint8_t ra{};
     std::uint8_t rb{};
     std::int16_t immediate{};
+    std::uint8_t shift{};
+    std::uint8_t mask_begin{};
+    std::uint8_t mask_end{};
     std::uint32_t branch_target{};
     bool absolute{};
     bool link{};
