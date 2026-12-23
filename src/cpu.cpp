@@ -48,7 +48,7 @@ void Interpreter::step(CpuState& state) const {
                                     (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16);
         break;
     case Op::MultiplyImmediate:
-        state.gpr[instruction.rt] = base_register(state, instruction.ra) *
+        state.gpr[instruction.rt] = state.gpr[instruction.ra] *
                                     static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate));
         break;
     case Op::OrImmediate:
