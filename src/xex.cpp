@@ -9,6 +9,14 @@ std::uint32_t be32(const std::vector<std::uint8_t>& b, std::size_t p) {
     return (std::uint32_t(b[p]) << 24) | (std::uint32_t(b[p+1]) << 16) |
            (std::uint32_t(b[p+2]) << 8) | std::uint32_t(b[p+3]);
 }
+void write_be32(std::vector<std::uint8_t>& bytes, std::size_t p, std::uint32_t value) {
+    if (p > bytes.size() || bytes.size() - p < 4)
+        throw std::runtime_error("XEX import patch is outside the loaded image");
+    bytes[p] = static_cast<std::uint8_t>(value >> 24);
+    bytes[p + 1] = static_cast<std::uint8_t>(value >> 16);
+    bytes[p + 2] = static_cast<std::uint8_t>(value >> 8);
+    bytes[p + 3] = static_cast<std::uint8_t>(value);
+}
 std::uint16_t be16(const std::vector<std::uint8_t>& b, std::size_t p) {
     if (p > b.size() || b.size() - p < 2) throw std::runtime_error("truncated XEX2 halfword");
     return static_cast<std::uint16_t>((std::uint16_t(b[p]) << 8) | b[p+1]);
@@ -89,6 +97,61 @@ std::vector<XexImportLibrary> parse_xex2_import_libraries(
             lib.import_thunks.push_back(be32(bytes,record+0x28+std::size_t(i)*4));
         result.push_back(std::move(lib));
         record+=record_size;
+    }
+    return result;
+}
+
+
+XexImportResolutionResult resolve_xex2_imports(
+    XexLoadedImage& image, const std::vector<XexImportLibrary>& libraries,
+    const XexImportResolver& resolver) {
+    if (!resolver) throw std::invalid_argument("XEX import resolver is empty");
+
+    const std::uint64_t image_end =
+        std::uint64_t(image.image_base) + image.image.size();
+    if (image_end > (std::uint64_t{1} << 32))
+        throw std::invalid_argument("loaded XEX image exceeds the guest address space");
+
+    XexImportResolutionResult result{};
+    for (const auto& library : libraries) {
+        for (const auto guest_address : library.import_thunks) {
+            if (guest_address < image.image_base ||
+                std::uint64_t(guest_address) + 4u > image_end)
+                throw std::runtime_error("XEX import descriptor is outside the loaded image");
+            const auto offset = static_cast<std::size_t>(
+                std::uint64_t(guest_address) - image.image_base);
+            const auto descriptor =
+                (std::uint32_t(image.image[offset]) << 24) |
+                (std::uint32_t(image.image[offset + 1]) << 16) |
+                (std::uint32_t(image.image[offset + 2]) << 8) |
+                std::uint32_t(image.image[offset + 3]);
+            const auto type = static_cast<std::uint8_t>(descriptor >> 24);
+            const auto ordinal = static_cast<std::uint16_t>(descriptor & 0xffffu);
+            if (type > 1u)
+                throw std::runtime_error("unsupported XEX import record type");
+
+            const auto address = resolver(library.name, ordinal, type);
+            if (!address) {
+                ++result.unresolved;
+                continue;
+            }
+
+            if (type == 0u) {
+                // Variable import: replace the descriptor slot with the
+                // resolved guest address.
+                write_be32(image.image, offset, *address);
+            } else {
+                // Function import: replace the first two instructions of
+                // the 16-byte PPC thunk with lis r11,hi16 / ori r11,r11,lo16.
+                if (offset > image.image.size() || image.image.size() - offset < 8u)
+                    throw std::runtime_error("XEX function thunk exceeds the loaded image");
+                const auto high = static_cast<std::uint16_t>(*address >> 16);
+                const auto low = static_cast<std::uint16_t>(*address);
+                write_be32(image.image, offset, 0x3d600000u | high);
+                write_be32(image.image, offset + 4u, 0x616b0000u | low);
+            }
+            ++result.resolved;
+        }
     }
     return result;
 }
