@@ -11,7 +11,7 @@ Experimental C++20 research prototype for inspecting Xbox 360 disc/container str
 - An experimental dynamic AArch64 block cache that compiles supported PowerPC blocks on demand, allocates/seals native code memory, and invokes translated blocks using an AAPCS64 wrapper. It is gated to AArch64 hosts and depends on platform JIT permissions.
 - An integrated PowerPC decoder → AArch64 machine-code translator for a limited integer subset (`addi`, `addis`, `mulli`, selected register arithmetic/logical operations, `ori`/`oris`, `xori`/`xoris`, and internal non-linking unconditional branches). Internal branches are relocated after translation; unsupported instructions and external branch targets fail explicitly.
 - A POSIX executable-memory allocation/sealing abstraction. This is infrastructure only; it is not a PowerPC JIT compiler.
-- Bounded XEX2 fixed-header and optional-header-table inspection.
+- Bounded XEX2 fixed-header and optional-header-table inspection, including structural parsing of import-library names, versions, IDs, and raw thunk values.
 - Read-only XDVDFS volume/directory inspection and bounded reads of individual stored files.
 - Synthetic unit tests for decoding, interpretation, ARM64 text emission, guest memory, executable-memory lifecycle, XEX header parsing, and XDVDFS structures.
 
@@ -45,7 +45,7 @@ GuestMemory is a bounded software memory model; its configured capacity is not e
 
 ### XEX and disc loading
 
-The XEX reader validates the fixed header and optional-header table only. It does not construct a complete executable image, decrypt or decompress protected content, resolve imports, apply relocations, or create a runnable process image.
+The XEX reader validates the fixed header and optional-header table only. It does not construct a complete executable image, decrypt or decompress protected content, patch import address tables, resolve raw thunk values to implemented Xbox kernel/XAM exports, apply relocations, or create a runnable process image. The import-library parser exposes validated metadata only.
 
 The XDVDFS reader inspects supported volume/directory structures, reads individual stored files, and can extract raw stored file bytes to a new host directory with path-traversal and duplicate-name checks. It is not a complete Xbox 360 disc loader. Extraction does not decrypt or decompress protected content.
 
