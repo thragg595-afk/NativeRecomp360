@@ -147,6 +147,40 @@ int main() {
         "    ldr w11, [x19, #28]\n"
         "    str w11, [x22, w12, uxtw]\n");
 
+
+    Instruction branch{};
+    branch.op = Op::Branch;
+    branch.branch_target = 8;
+    branch.link = true;
+    Instruction block_addi{};
+    block_addi.op = Op::AddImmediate;
+    block_addi.rt = 1; block_addi.ra = 0; block_addi.immediate = 7;
+    const auto branch_block = emit_arm64_block({branch, block_addi, block_addi}, 0x1000);
+    assert(branch_block.find(".Lnr360_guest_00001000:\\n") != std::string::npos);
+    assert(branch_block.find("ldr w9, =4100\\n    str w9, [x23]\\n") != std::string::npos);
+    assert(branch_block.find("b .Lnr360_guest_00001008\\n") != std::string::npos);
+
+    Instruction bc{};
+    bc.op = Op::BranchConditional;
+    bc.branch_target = 8;
+    bc.branch_options = 0;
+    bc.condition_bit = 2;
+    bc.link = true;
+    const auto conditional_block = emit_arm64_block({bc, block_addi, block_addi}, 0x2000);
+    assert(conditional_block.find("ldr w9, [x24]\\n    sub w9, w9, #1\\n") != std::string::npos);
+    assert(conditional_block.find("cbz w9, .Lnr360_bc_skip_0\\n") != std::string::npos);
+    assert(conditional_block.find("ubfx w10, w9, #29, #1\\n") != std::string::npos);
+    assert(conditional_block.find("cbnz w10, .Lnr360_bc_skip_0\\n") != std::string::npos);
+    assert(conditional_block.find("b .Lnr360_guest_00002008\\n") != std::string::npos);
+
+    bool external_branch_rejected = false;
+    try {
+        (void)emit_arm64_block({branch}, 0x3000);
+    } catch (const std::out_of_range&) {
+        external_branch_rejected = true;
+    }
+    assert(external_branch_rejected);
+
     std::vector<std::uint8_t> xex(32, 0);
     xex[0] = 'X'; xex[1] = 'E'; xex[2] = 'X'; xex[3] = '2';
     xex[4] = 0x12; xex[7] = 0x34;
