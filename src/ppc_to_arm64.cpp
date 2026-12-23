@@ -43,6 +43,31 @@ void store_cpu_field(Arm64Encoder& out, std::size_t offset, unsigned host_reg) {
     out.str_w(host_reg, 20, static_cast<unsigned>(offset));
 }
 
+void write_xer_overflow_from_flag(Arm64Encoder& out, unsigned overflow_reg) {
+    // Replace OV, keep SO sticky, and preserve CA/reserved XER bits.
+    load_cpu_field(out, offsetof(CpuState, xer), 13);
+    emit_u32(out, 14, ~(1u << 30));
+    out.and_w(13, 13, 14);
+    emit_u32(out, 14, 30);
+    out.lslv_w(overflow_reg, overflow_reg, 14);
+    out.orr_w(13, 13, overflow_reg);
+    emit_u32(out, 14, 31);
+    out.lsrv_w(12, 13, 14);
+    emit_u32(out, 14, 1);
+    out.and_w(12, 12, 14);
+    emit_u32(out, 14, 30);
+    out.lsrv_w(14, 13, 14);
+    emit_u32(out, 13, 1);
+    out.and_w(14, 14, 13);
+    out.orr_w(12, 12, 14);
+    emit_u32(out, 14, 31);
+    out.lslv_w(12, 12, 14);
+    emit_u32(out, 14, ~(1u << 31));
+    out.and_w(13, 13, 14);
+    out.orr_w(13, 13, 12);
+    store_cpu_field(out, offsetof(CpuState, xer), 13);
+}
+
 void write_cr_field_from_flags(Arm64Encoder& out, unsigned cr_field,
                                int lt_condition, unsigned gt_condition,
                                unsigned eq_condition) {
@@ -382,15 +407,28 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::SubtractFrom:
     case Op::MultiplyLowWord: {
-        if (i.overflow)
-            throw std::runtime_error("OE form of subf/mullw is not yet lowered");
+        if (i.op == Op::MultiplyLowWord && i.overflow)
+            throw std::runtime_error("OE form of mullw is not yet lowered");
         if (i.record)
             throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.ra, 9);
         load_gpr(out, i.rb, 10);
-        if (i.op == Op::SubtractFrom) out.sub_w(11, 10, 9);
-        else out.mul_w(11, 9, 10);
-        store_gpr(out, i.rt, 11);
+        if (i.op == Op::SubtractFrom) {
+            out.sub_w(11, 10, 9);
+            store_gpr(out, i.rt, 11);
+            if (i.overflow) {
+                // Signed overflow for RB - RA: (RB ^ RA) & (RB ^ result).
+                out.eor_w(12, 10, 9);
+                out.eor_w(14, 10, 11);
+                out.and_w(12, 12, 14);
+                emit_u32(out, 14, 31);
+                out.lsrv_w(12, 12, 14);
+                write_xer_overflow_from_flag(out, 12);
+            }
+        } else {
+            out.mul_w(11, 9, 10);
+            store_gpr(out, i.rt, 11);
+        }
         return;
     }
     case Op::ShiftLeftWord:
@@ -438,13 +476,17 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         return;
     }
     case Op::Negate:
-        if (i.overflow)
-            throw std::runtime_error("OE form of neg is not yet lowered");
         if (i.record)
             throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.ra, 9);
         out.sub_w(11, 31, 9); // WZR - source
         store_gpr(out, i.rt, 11);
+        if (i.overflow) {
+            emit_u32(out, 14, 0x80000000u);
+            out.cmp_w(9, 14);
+            out.cset_w(12, 0); // EQ: negating INT32_MIN overflows.
+            write_xer_overflow_from_flag(out, 12);
+        }
         return;
     case Op::OrImmediate:
     case Op::OrImmediateShifted:
