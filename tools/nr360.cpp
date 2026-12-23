@@ -49,9 +49,9 @@ void validate_output_relative_path(const std::filesystem::path& relative) {
     for (const auto& component : relative) {
         const auto part = component.string();
         if (part.empty() || part == "." || part == ".." ||
-            part.find('\\\\') != std::string::npos ||
+            part.find('\\') != std::string::npos ||
             part.find(':') != std::string::npos ||
-            part.find('\\0') != std::string::npos)
+            part.find('\0') != std::string::npos)
             throw std::runtime_error("unsafe XDVDFS path component");
     }
 }
@@ -104,7 +104,7 @@ int extract_xdvdfs(const std::string& image_path, const std::string& output_path
     }
 
     std::cout << "Extracted " << file_count << " files and " << directory_count
-              << " directories to " << root.string() << "\\n"
+              << " directories to " << root.string() << "\n"
               << "Note: raw stored file bytes only; no decryption, decompression, or security bypass.\\n";
     return 0;
 }
