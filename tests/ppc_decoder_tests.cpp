@@ -52,6 +52,11 @@ int main() {
     const auto stw = nr360::decode_ppc((36u << 26) | (7u << 21) | (4u << 16) | 8u);
     assert(stw.op == nr360::Op::StoreWord && stw.immediate == 8);
 
+    assert(nr360::decode_ppc((34u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::LoadByteZero);
+    assert(nr360::decode_ppc((40u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::LoadHalfwordZero);
+    assert(nr360::decode_ppc((38u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::StoreByte);
+    assert(nr360::decode_ppc((44u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::StoreHalfword);
+
     const auto add = nr360::decode_ppc(x_form(3, 4, 5, 266));
     assert(add.op == nr360::Op::Add && add.rt == 3 && add.ra == 4 && add.rb == 5);
 
