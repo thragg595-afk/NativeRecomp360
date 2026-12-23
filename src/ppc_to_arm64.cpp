@@ -250,11 +250,12 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     case Op::AddExtended:
     case Op::SubtractFromCarry:
     case Op::SubtractFromExtended: {
-        if (i.overflow && (i.op == Op::AddExtended ||
-                           i.op == Op::SubtractFromExtended))
-            throw std::runtime_error("OE form of adde/subfe is not yet lowered");
         load_gpr(out, i.ra, 9);
         load_gpr(out, i.rb, 10);
+        // Preserve the second source when carry-in lowering reuses its
+        // temporary register for the final result.
+        if (i.overflow && i.op == Op::AddExtended) out.orr_w(15, 10, 10);
+        if (i.overflow && i.op == Op::SubtractFromExtended) out.orr_w(15, 9, 9);
         if (i.op == Op::AddCarry || i.op == Op::AddExtended) {
             if (i.op == Op::AddExtended) {
                 load_cpu_field(out, offsetof(CpuState, xer), 13);
@@ -315,10 +316,18 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         if (i.overflow) {
             // addco and subfco use the signed-overflow bit of their
             // 32-bit arithmetic result; CA has already been committed.
-            if (i.op == Op::AddCarry) {
-                out.eor_w(12, 9, 10);
+            if (i.op == Op::AddCarry || i.op == Op::AddExtended) {
+                const unsigned rhs = i.op == Op::AddExtended ? 15u : 10u;
+                const unsigned result = i.op == Op::AddExtended ? 10u : 11u;
+                out.eor_w(12, 9, rhs);
                 out.mvn_w(12, 12);
-                out.eor_w(14, 9, 11);
+                out.eor_w(14, 9, result);
+                out.and_w(12, 12, 14);
+            } else if (i.op == Op::SubtractFromExtended) {
+                // subfe is RB + ~RA + CA; this is the signed-overflow
+                // predicate for the effective two's-complement addition.
+                out.eor_w(12, 10, 15);
+                out.eor_w(14, 10, 11);
                 out.and_w(12, 12, 14);
             } else {
                 out.eor_w(12, 10, 9);
