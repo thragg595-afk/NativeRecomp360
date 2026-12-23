@@ -511,8 +511,6 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     case Op::NandRegister:
     case Op::AndComplementRegister:
     case Op::OrComplementRegister: {
-        if (i.record)
-            throw std::runtime_error("record-form PowerPC instruction requires CR update");
         // Logical X-form: RT/RS and RB are sources; RA is the destination.
         load_gpr(out, i.rt, 9);
         load_gpr(out, i.rb, 10);
@@ -527,6 +525,10 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         default: break;
         }
         store_gpr(out, i.ra, 11);
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, -1, 1, 0);
+        }
         return;
     }
     case Op::Negate:
@@ -559,13 +561,15 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         return;
     }
     case Op::NorRegister:
-        if (i.record)
-            throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.rt, 9);
         load_gpr(out, i.rb, 10);
         out.orr_w(11, 9, 10);
         out.mvn_w(11, 11);
         store_gpr(out, i.ra, 11);
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, -1, 1, 0);
+        }
         return;
     case Op::ExtendSignHalfword:
     case Op::ExtendSignByte:
