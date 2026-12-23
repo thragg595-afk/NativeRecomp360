@@ -35,9 +35,23 @@ int main() {
     const auto arithmetic = compiler.compile_block(
         {0x7c642a14u, 0x60641234u}, 0x3000); // add r3,r4,r5; ori r4,r3,0x1234
     assert(arithmetic.size() == 9u * 4u);
-    assert(word_at(arithmetic, 2) == 0x0b0a012bu);
-    // add r3,r4,r5 writes RT/rD (r3), not RA (r4).
-    assert(word_at(arithmetic, 3) == 0xb9000e6bu); // str w11, [x19, #12]
+    assert(word_at(arithmetic, 0) == 0xb9401269u); // ldr w9, [x19, #16] (r4)
+    assert(word_at(arithmetic, 1) == 0xb940166au); // ldr w10, [x19, #20] (r5)
+    assert(word_at(arithmetic, 2) == 0x0b0a012bu); // add w11, w9, w10
+    assert(word_at(arithmetic, 3) == 0xb9000e6bu); // str w11, [x19, #12] (r3)
+
+    const auto arithmetic_x = compiler.compile_block({
+        0x7c642850u, // subf r3,r4,r5
+        0x7c6429d6u, // mullw r3,r4,r5
+        0x7c6400d0u  // neg r3,r4
+    }, 0x3400);
+    assert(arithmetic_x.size() == 11u * 4u);
+    assert(word_at(arithmetic_x, 0) == 0xb9401269u);
+    assert(word_at(arithmetic_x, 1) == 0xb940166au);
+    assert(word_at(arithmetic_x, 2) == 0x4b09014bu); // sub w11, w10, w9
+    assert(word_at(arithmetic_x, 3) == 0xb9000e6bu);
+    assert(word_at(arithmetic_x, 6) == 0x1b0a7d2bu); // mul w11, w9, w10
+    assert(word_at(arithmetic_x, 10) == 0xb9000e6bu);
 
     const auto unary = compiler.compile_block(
         {0x7c8328f8u, 0x7c830734u, 0x7c830774u, 0x7c830034u}, 0x3800);
