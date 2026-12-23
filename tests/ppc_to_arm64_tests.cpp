@@ -108,7 +108,7 @@ int main() {
     }, 0x3e80);
     assert(rotate_register.size() == 8u * 4u);
     assert(word_at(rotate_register, 2) == 0x4b0a03ecu); // sub w12,wzr,w10
-    assert(word_at(rotate_register, 3) == 0x1acc2d2bu); // rorv w11,w9,w12
+    assert(word_at(rotate_register, 3) == 0x1acc2d2au); // rorv w10,w9,w12
 
     bool rotate_register_record_unsupported = false;
     try {
