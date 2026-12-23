@@ -10,6 +10,32 @@
 int main() {
     using namespace nr360;
 
+    // The text emitter must never silently turn unsupported operations into empty code.
+    for (const auto op : {Op::EquivalenceRegister, Op::NandRegister,
+                          Op::AndComplementRegister, Op::OrComplementRegister,
+                          Op::CompareRegister, Op::RotateLeftWordRegisterMask,
+                          Op::MoveFromConditionRegister, Op::MoveToConditionRegister}) {
+        Instruction unsupported{};
+        unsupported.op = op;
+        bool rejected = false;
+        try { (void)emit_arm64(unsupported); }
+        catch (const std::runtime_error&) { rejected = true; }
+        assert(rejected);
+    }
+    Instruction overflow_add{};
+    overflow_add.op = Op::Add; overflow_add.overflow = true;
+    bool rejected_oe = false;
+    try { (void)emit_arm64(overflow_add); }
+    catch (const std::runtime_error&) { rejected_oe = true; }
+    assert(rejected_oe);
+    Instruction record_rotate{};
+    record_rotate.op = Op::RotateLeftWordImmediateMask;
+    record_rotate.record = true;
+    bool rejected_record_rotate = false;
+    try { (void)emit_arm64(record_rotate); }
+    catch (const std::runtime_error&) { rejected_record_rotate = true; }
+    assert(rejected_record_rotate);
+
     Instruction add{};
     add.op = Op::Add;
     add.rt = 3; add.ra = 4; add.rb = 5;
