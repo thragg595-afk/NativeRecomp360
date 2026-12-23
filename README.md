@@ -12,6 +12,7 @@ Experimental C++20 research prototype for inspecting Xbox 360 disc/container str
 - An integrated PowerPC decoder → AArch64 machine-code translator for a limited integer subset (`addi`, `addis`, `mulli`, selected register arithmetic/logical operations, `ori`/`oris`, `xori`/`xoris`, and internal non-linking unconditional branches). Internal branches are relocated after translation; unsupported instructions and external branch targets fail explicitly.
 - A POSIX executable-memory allocation/sealing abstraction. This is infrastructure only; it is not a PowerPC JIT compiler.
 - Bounded XEX2 fixed-header and optional-header-table inspection, including structural parsing of import-library names, versions, IDs, and raw thunk values.
+- A bounded XEX2 image loader for files explicitly marked unencrypted and uncompressed: validates the embedded PE32 PowerPC/Xbox headers, section ranges, image base, and entry point, then returns an RVA-laid-out guest image.
 - Read-only XDVDFS volume/directory inspection and bounded reads of individual stored files.
 - Synthetic unit tests for decoding, interpretation, ARM64 text emission, guest memory, executable-memory lifecycle, XEX header parsing, and XDVDFS structures.
 
@@ -45,13 +46,13 @@ GuestMemory is a bounded software memory model; its configured capacity is not e
 
 ### XEX and disc loading
 
-The XEX reader validates the fixed header and optional-header table only. It does not construct a complete executable image, decrypt or decompress protected content, patch import address tables, resolve raw thunk values to implemented Xbox kernel/XAM exports, apply relocations, or create a runnable process image. The import-library parser exposes validated metadata only.
+The XEX2 reader validates the fixed header, optional-header table, and import-library metadata. `load_xex2_uncompressed_image` additionally loads only images whose file-format metadata explicitly declares encryption type NONE and compression type NONE. It validates the embedded PE32 PowerPC/Xbox headers and section bounds, and returns the image bytes laid out by RVA with a guest base and entry point. It does not decrypt encrypted images, decode BASIC/LZX compression, patch IATs, resolve thunk values to Xbox kernel/XAM exports, apply runtime relocations, or create a runnable Xbox process. Retail XEX files are commonly encrypted and/or compressed, so this restricted loader does not imply general game compatibility.
 
 The XDVDFS reader inspects supported volume/directory structures, reads individual stored files, and can extract raw stored file bytes to a new host directory with path-traversal and duplicate-name checks. It is not a complete Xbox 360 disc loader. Extraction does not decrypt or decompress protected content.
 
 ### Xbox 360 runtime
 
-There is no XEX-to-runnable-image loader, Xbox kernel/API compatibility implementation, GPU/audio/input runtime, scheduler, thread model, or complete process environment. `nr360-run` accepts only a raw big-endian PowerPC code image with explicit guest base, entry address, and instruction budget; it does not accept a normal XEX or disc image. A future API layer must implement and test individual documented interfaces; unknown imports must fail explicitly rather than pretending to be supported.
+There is a restricted XEX2-to-guest-image loader for unencrypted/uncompressed PE32 PowerPC images, but no general retail XEX loader, Xbox kernel/API compatibility implementation, GPU/audio/input runtime, scheduler, thread model, or complete process environment. `nr360-run` accepts only a raw big-endian PowerPC code image with explicit guest base, entry address, and instruction budget; it does not accept a normal XEX or disc image. A future API layer must implement and test individual documented interfaces; unknown imports must fail explicitly rather than pretending to be supported.
 
 ### iOS and IPA
 
