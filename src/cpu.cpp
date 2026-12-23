@@ -256,8 +256,8 @@ void Interpreter::step(CpuState& state) const {
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
         break;
     case Op::CountLeadingZerosWord:
-        state.gpr[instruction.rt] = static_cast<std::uint32_t>(std::countl_zero(state.gpr[instruction.ra]));
-        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        state.gpr[instruction.ra] = static_cast<std::uint32_t>(std::countl_zero(state.gpr[instruction.rt]));
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
         break;
     case Op::OrRegister:
         state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb];
