@@ -105,6 +105,11 @@ int main() {
     catch (const std::invalid_argument&) { bad_condition = true; }
     assert(bad_condition);
 
+    nr360::Arm64Encoder register_moves;
+    register_moves.mov_x(0, 21); // mov x0, x21
+    assert(register_moves.words().size() == 1);
+    assert(register_moves.words()[0] == 0xaa1503e0u);
+
     // Relocation-style patching: offsets are relative to the branch PC.
     nr360::Arm64Encoder relocations;
     relocations.b(0);
