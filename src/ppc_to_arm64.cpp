@@ -1,6 +1,7 @@
 #include "nr360/ppc_to_arm64.hpp"
 
 #include "nr360/arm64_encoder.hpp"
+#include "nr360/cpu.hpp"
 #include "nr360/ppc_decoder.hpp"
 
 #include <cstdint>
@@ -27,6 +28,18 @@ void load_gpr(Arm64Encoder& out, unsigned guest_reg, unsigned host_reg) {
 void store_gpr(Arm64Encoder& out, unsigned guest_reg, unsigned host_reg) {
     if (guest_reg > 31) throw std::invalid_argument("invalid PowerPC GPR");
     out.str_w(host_reg, 19, guest_reg * 4);
+}
+
+void load_cpu_field(Arm64Encoder& out, std::size_t offset, unsigned host_reg) {
+    if ((offset & 3u) != 0 || offset > 16380u)
+        throw std::logic_error("CpuState field offset is not encodable");
+    out.ldr_w(host_reg, 20, static_cast<unsigned>(offset));
+}
+
+void store_cpu_field(Arm64Encoder& out, std::size_t offset, unsigned host_reg) {
+    if ((offset & 3u) != 0 || offset > 16380u)
+        throw std::logic_error("CpuState field offset is not encodable");
+    out.str_w(host_reg, 20, static_cast<unsigned>(offset));
 }
 
 std::uint32_t branch_destination(const Instruction& instruction,
@@ -207,9 +220,27 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         out.clz_w(11, 9);
         store_gpr(out, i.ra, 11);
         return;
+    case Op::MoveFromLinkRegister:
+        load_cpu_field(out, offsetof(CpuState, lr), 9);
+        store_gpr(out, i.rt, 9);
+        return;
+    case Op::MoveToLinkRegister:
+        load_gpr(out, i.rt, 9);
+        store_cpu_field(out, offsetof(CpuState, lr), 9);
+        return;
+    case Op::MoveFromCountRegister:
+        load_cpu_field(out, offsetof(CpuState, ctr), 9);
+        store_gpr(out, i.rt, 9);
+        return;
+    case Op::MoveToCountRegister:
+        load_gpr(out, i.rt, 9);
+        store_cpu_field(out, offsetof(CpuState, ctr), 9);
+        return;
     case Op::Branch: {
-        if (i.link)
-            throw std::runtime_error("linked PowerPC branch is not supported by this backend");
+        if (i.link) {
+            emit_u32(out, 9, guest_pc + 4u);
+            store_cpu_field(out, offsetof(CpuState, lr), 9);
+        }
         const auto target = branch_destination(i, guest_pc);
         const auto native_index = out.words().size();
         out.b(0);
