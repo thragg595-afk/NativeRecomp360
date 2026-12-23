@@ -15,7 +15,7 @@ static std::uint32_t x_form(unsigned rt, unsigned ra, unsigned rb, unsigned xo) 
 int main() {
     std::vector<std::uint8_t> memory(0x100);
     const std::uint32_t program[] = {
-        0x38600007u, 0x38830005u, 0x90800040u, 0x80a00040u,
+        0x38600007u, 0x38830005u, 0x90800080u, 0x80a00080u,
         0x60a61200u, 0x64c70001u, 0x68e800ffu, 0x6d090001u,
         (7u << 26) | (10u << 21) | (9u << 16) | 2u,
         x_form(11, 10, 3, 235),
