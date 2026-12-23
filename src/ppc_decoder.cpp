@@ -100,8 +100,15 @@ Instruction decode_ppc(std::uint32_t word) {
     }
     case 31: {
         const auto xo_full = static_cast<std::uint16_t>((word >> 1) & 0x3ff);
-        const auto xo = static_cast<std::uint16_t>(xo_full & 0x1ffu);
-        out.overflow = (xo_full & 0x200u) != 0;
+        const auto xo_low = static_cast<std::uint16_t>(xo_full & 0x1ffu);
+        // OE occupies the high XO bit only for arithmetic X-form families.
+        // For all other instructions that bit is part of the actual XO
+        // (for example srw=536, bcctr=528, extsh=922).
+        const bool oe_family = xo_low == 8 || xo_low == 10 || xo_low == 40 ||
+            xo_low == 104 || xo_low == 136 || xo_low == 138 ||
+            xo_low == 202 || xo_low == 234 || xo_low == 235 || xo_low == 266;
+        out.overflow = (xo_full & 0x200u) != 0 && oe_family;
+        const auto xo = out.overflow ? xo_low : xo_full;
         switch (xo) {
         case 19: // mfcr
             out.op = Op::MoveFromConditionRegister;
