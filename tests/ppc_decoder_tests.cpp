@@ -73,6 +73,13 @@ int main() {
     assert(nr360::decode_ppc(spr_form(6, 9, 467)).op == nr360::Op::MoveToCountRegister);
     assert(nr360::decode_ppc(spr_form(3, 1, 339)).op == nr360::Op::Unsupported);
 
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 87)).op == nr360::Op::LoadByteZeroIndexed);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 279)).op == nr360::Op::LoadHalfwordZeroIndexed);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 23)).op == nr360::Op::LoadWordZeroIndexed);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 215)).op == nr360::Op::StoreByteIndexed);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 407)).op == nr360::Op::StoreHalfwordIndexed);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 151)).op == nr360::Op::StoreWordIndexed);
+
     const auto add = nr360::decode_ppc(x_form(3, 4, 5, 266));
     assert(add.op == nr360::Op::Add && add.rt == 3 && add.ra == 4 && add.rb == 5);
 

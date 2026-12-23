@@ -13,7 +13,10 @@ enum class Op {
     AndImmediate, AndImmediateShifted,
     MoveFromLinkRegister, MoveToLinkRegister,
     MoveFromCountRegister, MoveToCountRegister,
-    LoadByteZero, LoadHalfwordZero, LoadWordZero, StoreByte, StoreHalfword, StoreWord, Add, SubtractFrom, MultiplyLowWord, Negate,
+    LoadByteZero, LoadHalfwordZero, LoadWordZero, StoreByte, StoreHalfword, StoreWord,
+    LoadByteZeroIndexed, LoadHalfwordZeroIndexed, LoadWordZeroIndexed,
+    StoreByteIndexed, StoreHalfwordIndexed, StoreWordIndexed,
+    Add, SubtractFrom, MultiplyLowWord, Negate,
     ExtendSignHalfword, ExtendSignByte, CountLeadingZerosWord,
     OrRegister, XorRegister, AndRegister, NorRegister, Branch, BranchConditional, Unsupported
 };

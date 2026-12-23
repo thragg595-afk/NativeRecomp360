@@ -169,6 +169,18 @@ void Interpreter::step(CpuState& state) const {
         const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
         write_word(address, state.gpr[instruction.rt]); break;
     }
+    case Op::LoadByteZeroIndexed:
+        state.gpr[instruction.rt] = read_byte(base_register(state, instruction.ra) + state.gpr[instruction.rb]); break;
+    case Op::LoadHalfwordZeroIndexed:
+        state.gpr[instruction.rt] = read_halfword(base_register(state, instruction.ra) + state.gpr[instruction.rb]); break;
+    case Op::LoadWordZeroIndexed:
+        state.gpr[instruction.rt] = read_word(base_register(state, instruction.ra) + state.gpr[instruction.rb]); break;
+    case Op::StoreByteIndexed:
+        write_byte(base_register(state, instruction.ra) + state.gpr[instruction.rb], static_cast<std::uint8_t>(state.gpr[instruction.rt])); break;
+    case Op::StoreHalfwordIndexed:
+        write_halfword(base_register(state, instruction.ra) + state.gpr[instruction.rb], static_cast<std::uint16_t>(state.gpr[instruction.rt])); break;
+    case Op::StoreWordIndexed:
+        write_word(base_register(state, instruction.ra) + state.gpr[instruction.rb], state.gpr[instruction.rt]); break;
     case Op::MoveFromLinkRegister: state.gpr[instruction.rt] = state.lr; break;
     case Op::MoveToLinkRegister: state.lr = state.gpr[instruction.rt]; break;
     case Op::MoveFromCountRegister: state.gpr[instruction.rt] = state.ctr; break;

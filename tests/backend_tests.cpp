@@ -144,6 +144,23 @@ int main() {
     mtctr.op = Op::MoveToCountRegister; mtctr.rt = 6;
     assert(emit_arm64(mtctr) == "    ldr w11, [x19, #24]\n    str w11, [x24]\n");
 
+    Instruction lbzx{}; lbzx.op = Op::LoadByteZeroIndexed; lbzx.rt = 3; lbzx.ra = 4; lbzx.rb = 5;
+    const auto lbzx_asm = emit_arm64(lbzx);
+    assert(lbzx_asm.find("add w12, w9, w10\\n") != std::string::npos);
+    assert(lbzx_asm.find("ldrb w11, [x22, w12, uxtw]\\n") != std::string::npos);
+    Instruction lhzx = lbzx; lhzx.op = Op::LoadHalfwordZeroIndexed;
+    const auto lhzx_asm = emit_arm64(lhzx);
+    assert(lhzx_asm.find("rev16 w11, w11\\n") != std::string::npos);
+    Instruction lwzx = lbzx; lwzx.op = Op::LoadWordZeroIndexed;
+    const auto lwzx_asm = emit_arm64(lwzx);
+    assert(lwzx_asm.find("rev w11, w11\\n") != std::string::npos);
+    Instruction stbx = lbzx; stbx.op = Op::StoreByteIndexed;
+    assert(emit_arm64(stbx).find("strb w11, [x22, w12, uxtw]\\n") != std::string::npos);
+    Instruction sthx = lbzx; sthx.op = Op::StoreHalfwordIndexed;
+    assert(emit_arm64(sthx).find("rev16 w11, w11\\n") != std::string::npos);
+    Instruction stwx = lbzx; stwx.op = Op::StoreWordIndexed;
+    assert(emit_arm64(stwx).find("rev w11, w11\\n") != std::string::npos);
+
     Instruction nor{};
     nor.op = Op::NorRegister;
     nor.rt = 2; nor.ra = 3; nor.rb = 4;
@@ -271,7 +288,7 @@ int main() {
     assembly << ".text\n.global nr360_backend_validation\nnr360_backend_validation:\n";
     std::vector<Instruction> validation_block{
         addi, mulli, rotate, insert, cmpwi, cmplwi, andi, andis,
-        mflr, mtlr, mfctr, mtctr, nor,
+        mflr, mtlr, mfctr, mtctr, lbzx, lhzx, lwzx, stbx, sthx, stwx, nor,
         lwz, stw, lbz, lhz, stb, sth, branch, bc
     };
     assembly << emit_arm64_block(validation_block, 0x8000);

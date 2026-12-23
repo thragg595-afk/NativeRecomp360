@@ -165,6 +165,35 @@ int main() {
     branch_interpreter.step(ctr_taken);
     assert(ctr_taken.ctr == 1u && ctr_taken.pc == 8u);
 
+    std::vector<std::uint8_t> indexed_memory(0x100);
+    const std::uint32_t indexed_program[] = {
+        x_form(4, 3, 5, 87), x_form(6, 3, 7, 279), x_form(8, 3, 9, 23),
+        x_form(4, 3, 10, 215), x_form(6, 3, 11, 407), x_form(8, 3, 12, 151)
+    };
+    for (unsigned i = 0; i < 6; ++i) {
+        const auto w = indexed_program[i];
+        indexed_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        indexed_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        indexed_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        indexed_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    indexed_memory[0x80] = 0xabu;
+    indexed_memory[0x82] = 0xcdu; indexed_memory[0x83] = 0xefu;
+    indexed_memory[0x84] = 0x12u; indexed_memory[0x85] = 0x34u;
+    indexed_memory[0x86] = 0x56u; indexed_memory[0x87] = 0x78u;
+    nr360::CpuState indexed_state{};
+    indexed_state.gpr[3] = 0x80u;
+    indexed_state.gpr[5] = 0; indexed_state.gpr[7] = 2; indexed_state.gpr[9] = 4;
+    indexed_state.gpr[10] = 8; indexed_state.gpr[11] = 10; indexed_state.gpr[12] = 12;
+    nr360::Interpreter indexed_interpreter(indexed_memory);
+    for (unsigned i = 0; i < 6; ++i) indexed_interpreter.step(indexed_state);
+    assert(indexed_state.gpr[4] == 0xabu);
+    assert(indexed_state.gpr[6] == 0xcdefu);
+    assert(indexed_state.gpr[8] == 0x12345678u);
+    assert(indexed_memory[0x88] == 0xabu);
+    assert(indexed_memory[0x8a] == 0xcdu && indexed_memory[0x8b] == 0xefu);
+    assert(indexed_memory[0x8c] == 0x12u && indexed_memory[0x8f] == 0x78u);
+
     // Interpreter uses the same bounded GuestMemory object for instruction fetch,
     // lwz and stw, including non-zero guest virtual bases.
     nr360::GuestMemory mapped_memory(0x100, 0x1000);

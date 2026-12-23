@@ -96,6 +96,12 @@ Instruction decode_ppc(std::uint32_t word) {
             else if (spr == 9) out.op = Op::MoveToCountRegister;
             break;
         }
+        case 87: out.op = Op::LoadByteZeroIndexed; break;   // lbzx
+        case 279: out.op = Op::LoadHalfwordZeroIndexed; break; // lhzx
+        case 23: out.op = Op::LoadWordZeroIndexed; break;    // lwzx
+        case 215: out.op = Op::StoreByteIndexed; break;      // stbx
+        case 407: out.op = Op::StoreHalfwordIndexed; break;  // sthx
+        case 151: out.op = Op::StoreWordIndexed; break;      // stwx
         case 266: out.op = Op::Add; break;
         case 40: out.op = Op::SubtractFrom; break;
         case 235: out.op = Op::MultiplyLowWord; break;
@@ -143,6 +149,12 @@ std::string describe(const Instruction& i) {
     case Op::StoreByte: s << "stb r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::StoreHalfword: s << "sth r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::LoadWordZero: s << "lwz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::LoadByteZeroIndexed: s << "lbzx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::LoadHalfwordZeroIndexed: s << "lhzx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::LoadWordZeroIndexed: s << "lwzx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::StoreByteIndexed: s << "stbx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::StoreHalfwordIndexed: s << "sthx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::StoreWordIndexed: s << "stwx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::StoreWord: s << "stw r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::MoveFromLinkRegister: s << "mflr r" << unsigned(i.rt); break;
     case Op::MoveToLinkRegister: s << "mtlr r" << unsigned(i.rt); break;

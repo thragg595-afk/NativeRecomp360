@@ -228,6 +228,34 @@ std::string emit_arm64(const Instruction& i) {
             << "    str w12, [x20]\n";
         break;
     }
+    case Op::LoadByteZeroIndexed:
+    case Op::LoadHalfwordZeroIndexed:
+    case Op::LoadWordZeroIndexed:
+    case Op::StoreByteIndexed:
+    case Op::StoreHalfwordIndexed:
+    case Op::StoreWordIndexed: {
+        if (i.ra == 0) out << "    mov w9, wzr\n";
+        else load_gpr(out, i.ra, "w9");
+        load_gpr(out, i.rb, "w10");
+        out << "    add w12, w9, w10\n";
+        if (i.op == Op::LoadByteZeroIndexed) {
+            out << "    ldrb w11, [x22, w12, uxtw]\n";
+            store_gpr(out, i.rt, "w11");
+        } else if (i.op == Op::LoadHalfwordZeroIndexed) {
+            out << "    ldrh w11, [x22, w12, uxtw]\n    rev16 w11, w11\n";
+            store_gpr(out, i.rt, "w11");
+        } else if (i.op == Op::LoadWordZeroIndexed) {
+            out << "    ldr w11, [x22, w12, uxtw]\n    rev w11, w11\n";
+            store_gpr(out, i.rt, "w11");
+        } else {
+            load_gpr(out, i.rt, "w11");
+            if (i.op == Op::StoreHalfwordIndexed) out << "    rev16 w11, w11\n";
+            if (i.op == Op::StoreWordIndexed) out << "    rev w11, w11\n";
+            const char* mnemonic = i.op == Op::StoreByteIndexed ? "strb" : (i.op == Op::StoreHalfwordIndexed ? "strh" : "str");
+            out << "    " << mnemonic << " w11, [x22, w12, uxtw]\n";
+        }
+        break;
+    }
     case Op::LoadByteZero:
     case Op::LoadHalfwordZero:
     case Op::LoadWordZero:
