@@ -101,6 +101,15 @@ Instruction decode_ppc(std::uint32_t word) {
     case 31: {
         const auto xo = static_cast<std::uint16_t>((word >> 1) & 0x3ff);
         switch (xo) {
+        case 19: // mfcr
+            out.op = Op::MoveFromConditionRegister;
+            break;
+        case 144: // mtcrf
+            if ((word & (1u << 20)) == 0) {
+                out.op = Op::MoveToConditionRegister;
+                out.cr_mask = static_cast<std::uint8_t>((word >> 12) & 0xffu);
+            }
+            break;
         case 0: // cmpw (32-bit compare)
         case 32: // cmplw (32-bit logical compare)
             if ((word & (1u << 21)) == 0) {
@@ -229,6 +238,8 @@ std::string describe(const Instruction& i) {
     case Op::MoveToLinkRegister: s << "mtlr r" << unsigned(i.rt); break;
     case Op::MoveFromCountRegister: s << "mfctr r" << unsigned(i.rt); break;
     case Op::MoveToCountRegister: s << "mtctr r" << unsigned(i.rt); break;
+    case Op::MoveFromConditionRegister: s << "mfcr r" << unsigned(i.rt); break;
+    case Op::MoveToConditionRegister: s << "mtcrf 0x" << std::hex << unsigned(i.cr_mask) << ", r" << std::dec << unsigned(i.rt); break;
     case Op::AddZeroExtended: s << "addze r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
     case Op::AddMinusOneExtended: s << "addme r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
     case Op::Add: s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
