@@ -37,19 +37,6 @@ void append_word(std::vector<std::uint8_t>& bytes, std::uint32_t word) {
     bytes.push_back(static_cast<std::uint8_t>(word >> 24));
 }
 
-std::vector<std::uint8_t> make_callable_block(
-    const std::vector<std::uint32_t>& ppc_words,
-    std::uint32_t guest_start_address) {
-    PpcToArm64 translator;
-    const auto body = translator.compile_block(ppc_words, guest_start_address);
-    std::vector<std::uint8_t> code;
-    code.reserve(sizeof(prologue) + body.size() + sizeof(epilogue));
-    for (const auto word : prologue) append_word(code, word);
-    code.insert(code.end(), body.begin(), body.end());
-    for (const auto word : epilogue) append_word(code, word);
-    return code;
-}
-
 using EntryPoint = void (*)(std::uint32_t*, CpuState*, GuestMemory*);
 
 } // namespace
