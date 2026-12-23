@@ -110,6 +110,10 @@ int main() {
     assert(nr360::decode_ppc(x_form(3, 4, 5, 407)).op == nr360::Op::StoreHalfwordIndexed);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 151)).op == nr360::Op::StoreWordIndexed);
 
+    const auto add_overflow = nr360::decode_ppc(x_form(3, 4, 5, 266 | 512));
+    const auto add_overflow_record = nr360::decode_ppc(x_form(3, 4, 5, 266 | 512) | 1u);
+    assert(add_overflow.op == nr360::Op::Add && add_overflow.overflow && !add_overflow.record);
+    assert(add_overflow_record.op == nr360::Op::Add && add_overflow_record.overflow && add_overflow_record.record);
     const auto add = nr360::decode_ppc(x_form(3, 4, 5, 266));
     const auto add_record = nr360::decode_ppc(x_form(3, 4, 5, 266) | 1u);
     assert(add_record.op == nr360::Op::Add && add_record.record);
