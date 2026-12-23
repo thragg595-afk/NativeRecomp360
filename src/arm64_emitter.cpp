@@ -188,18 +188,29 @@ std::string emit_arm64(const Instruction& i) {
             << "    str w12, [x20]\n";
         break;
     }
+    case Op::LoadByteZero:
+    case Op::LoadHalfwordZero:
     case Op::LoadWordZero:
+    case Op::StoreByte:
+    case Op::StoreHalfword:
     case Op::StoreWord: {
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
         out << "    ldr w10, =" << i.immediate << "\n"
             << "    add w12, w9, w10\n";
-        if (i.op == Op::LoadWordZero) {
+        if (i.op == Op::LoadByteZero) {
+            out << "    ldrb w11, [x22, w12, uxtw]\n";
+            store_gpr(out, i.rt, "w11");
+        } else if (i.op == Op::LoadHalfwordZero) {
+            out << "    ldrh w11, [x22, w12, uxtw]\n";
+            store_gpr(out, i.rt, "w11");
+        } else if (i.op == Op::LoadWordZero) {
             out << "    ldr w11, [x22, w12, uxtw]\n";
             store_gpr(out, i.rt, "w11");
         } else {
             load_gpr(out, i.rt, "w11");
-            out << "    str w11, [x22, w12, uxtw]\n";
+            const char* mnemonic = i.op == Op::StoreByte ? "strb" : (i.op == Op::StoreHalfword ? "strh" : "str");
+            out << "    " << mnemonic << " w11, [x22, w12, uxtw]\n";
         }
         break;
     }
