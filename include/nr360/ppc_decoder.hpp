@@ -12,6 +12,7 @@ enum class Op {
     OrImmediate, OrImmediateShifted, XorImmediate, XorImmediateShifted,
     AndImmediate, AndImmediateShifted,
     MoveFromLinkRegister, MoveToLinkRegister,
+    MoveFromConditionRegister, MoveToConditionRegister,
     MoveFromCountRegister, MoveToCountRegister,
     LoadByteZero, LoadHalfwordZero, LoadWordZero, LoadHalfwordAlgebraic, StoreByte, StoreHalfword, StoreWord,
     LoadByteZeroIndexed, LoadHalfwordZeroIndexed, LoadWordZeroIndexed, LoadHalfwordAlgebraicIndexed,
@@ -27,6 +28,7 @@ struct Instruction {
     std::uint8_t ra{};
     std::uint8_t rb{};
     std::uint8_t crfd{};
+    std::uint8_t cr_mask{};
     std::int16_t immediate{};
     std::uint8_t shift{};
     std::uint8_t mask_begin{};
