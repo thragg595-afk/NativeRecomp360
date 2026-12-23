@@ -332,20 +332,59 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         }
         return;
     }
-    case Op::Add:
+    case Op::Add: {
+        load_gpr(out, i.ra, 9);
+        load_gpr(out, i.rb, 10);
+        out.add_w(11, 9, 10);
+        store_gpr(out, i.rt, 11);
+        if (i.overflow) {
+            // Signed overflow: ~(RA ^ RB) & (RA ^ result), sign bit.
+            out.eor_w(12, 9, 10);
+            out.mvn_w(12, 12);
+            out.eor_w(14, 9, 11);
+            out.and_w(12, 12, 14);
+            emit_u32(out, 14, 31);
+            out.lsrv_w(12, 12, 14);
+
+            load_cpu_field(out, offsetof(CpuState, xer), 13);
+            emit_u32(out, 14, ~(1u << 30));
+            out.and_w(13, 13, 14);
+            emit_u32(out, 14, 30);
+            out.lslv_w(12, 12, 14);
+            out.orr_w(13, 13, 12);
+            // SO = old SO | new OV; preserve its sticky behavior.
+            emit_u32(out, 14, 31);
+            out.lsrv_w(12, 13, 14);
+            emit_u32(out, 14, 1);
+            out.and_w(12, 12, 14);
+            // OV is already in bit 30; fold it into SO.
+            emit_u32(out, 14, 30);
+            out.lsrv_w(14, 13, 14);
+            emit_u32(out, 13, 1);
+            out.and_w(14, 14, 13);
+            out.orr_w(12, 12, 14);
+            emit_u32(out, 14, 31);
+            out.lslv_w(12, 12, 14);
+            load_cpu_field(out, offsetof(CpuState, xer), 13);
+            emit_u32(out, 14, ~(1u << 31));
+            out.and_w(13, 13, 14);
+            out.orr_w(13, 13, 12);
+            store_cpu_field(out, offsetof(CpuState, xer), 13);
+        }
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, 11, 12, 0);
+        }
+        return;
+    }
     case Op::SubtractFrom:
     case Op::MultiplyLowWord: {
         if (i.record)
             throw std::runtime_error("record-form PowerPC instruction requires CR update");
-        // Arithmetic X-form: RT is the destination; RA and RB are sources.
         load_gpr(out, i.ra, 9);
         load_gpr(out, i.rb, 10);
-        switch (i.op) {
-        case Op::Add: out.add_w(11, 9, 10); break;
-        case Op::SubtractFrom: out.sub_w(11, 10, 9); break; // rB - rA
-        case Op::MultiplyLowWord: out.mul_w(11, 9, 10); break;
-        default: break;
-        }
+        if (i.op == Op::SubtractFrom) out.sub_w(11, 10, 9);
+        else out.mul_w(11, 9, 10);
         store_gpr(out, i.rt, 11);
         return;
     }
