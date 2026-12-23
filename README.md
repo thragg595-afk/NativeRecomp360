@@ -26,6 +26,7 @@ ctest --test-dir build --output-on-failure
 ./build/nr360-recompile 1000 block.bin 38600001 38630002 4bfffff8
 ./build/nr360-run homebrew-raw.bin 4096 4096 100000
 ./build/nr360 inspect-xex title.xex
+./build/nr360 load-xex homebrew-uncompressed.xex
 ./build/nr360 inspect-xdvdfs game-image.iso
 ./build/nr360 extract-xdvdfs game-image.iso extracted-game
 ```
