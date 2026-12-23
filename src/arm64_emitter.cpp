@@ -230,6 +230,7 @@ std::string emit_arm64(const Instruction& i) {
     }
     case Op::LoadByteZeroIndexed:
     case Op::LoadHalfwordZeroIndexed:
+    case Op::LoadHalfwordAlgebraicIndexed:
     case Op::LoadWordZeroIndexed:
     case Op::StoreByteIndexed:
     case Op::StoreHalfwordIndexed:
@@ -241,8 +242,9 @@ std::string emit_arm64(const Instruction& i) {
         if (i.op == Op::LoadByteZeroIndexed) {
             out << "    ldrb w11, [x22, w12, uxtw]\n";
             store_gpr(out, i.rt, "w11");
-        } else if (i.op == Op::LoadHalfwordZeroIndexed) {
+        } else if (i.op == Op::LoadHalfwordZeroIndexed || i.op == Op::LoadHalfwordAlgebraicIndexed) {
             out << "    ldrh w11, [x22, w12, uxtw]\n    rev16 w11, w11\n";
+            if (i.op == Op::LoadHalfwordAlgebraicIndexed) out << "    sxth w11, w11\n";
             store_gpr(out, i.rt, "w11");
         } else if (i.op == Op::LoadWordZeroIndexed) {
             out << "    ldr w11, [x22, w12, uxtw]\n    rev w11, w11\n";
@@ -258,6 +260,7 @@ std::string emit_arm64(const Instruction& i) {
     }
     case Op::LoadByteZero:
     case Op::LoadHalfwordZero:
+    case Op::LoadHalfwordAlgebraic:
     case Op::LoadWordZero:
     case Op::StoreByte:
     case Op::StoreHalfword:
@@ -269,9 +272,10 @@ std::string emit_arm64(const Instruction& i) {
         if (i.op == Op::LoadByteZero) {
             out << "    ldrb w11, [x22, w12, uxtw]\n";
             store_gpr(out, i.rt, "w11");
-        } else if (i.op == Op::LoadHalfwordZero) {
+        } else if (i.op == Op::LoadHalfwordZero || i.op == Op::LoadHalfwordAlgebraic) {
             out << "    ldrh w11, [x22, w12, uxtw]\n"
                 << "    rev16 w11, w11\n";
+            if (i.op == Op::LoadHalfwordAlgebraic) out << "    sxth w11, w11\n";
             store_gpr(out, i.rt, "w11");
         } else if (i.op == Op::LoadWordZero) {
             out << "    ldr w11, [x22, w12, uxtw]\n"

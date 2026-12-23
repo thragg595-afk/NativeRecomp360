@@ -42,7 +42,7 @@ Instruction decode_ppc(std::uint32_t word) {
         out.op = Op::MultiplyImmediate;
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
         break;
-    case 14: case 15: case 24: case 25: case 26: case 27: case 32: case 34: case 36: case 38: case 40: case 44:
+    case 14: case 15: case 24: case 25: case 26: case 27: case 32: case 34: case 36: case 38: case 40: case 42: case 44:
         switch (opcode) {
         case 14: out.op = Op::AddImmediate; break;
         case 15: out.op = Op::AddImmediateShifted; break;
@@ -55,6 +55,7 @@ Instruction decode_ppc(std::uint32_t word) {
         case 36: out.op = Op::StoreWord; break;
         case 38: out.op = Op::StoreByte; break;
         case 40: out.op = Op::LoadHalfwordZero; break;
+        case 42: out.op = Op::LoadHalfwordAlgebraic; break;
         default: out.op = Op::StoreHalfword; break;
         }
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
@@ -98,6 +99,7 @@ Instruction decode_ppc(std::uint32_t word) {
         }
         case 87: out.op = Op::LoadByteZeroIndexed; break;   // lbzx
         case 279: out.op = Op::LoadHalfwordZeroIndexed; break; // lhzx
+        case 343: out.op = Op::LoadHalfwordAlgebraicIndexed; break; // lhax
         case 23: out.op = Op::LoadWordZeroIndexed; break;    // lwzx
         case 215: out.op = Op::StoreByteIndexed; break;      // stbx
         case 407: out.op = Op::StoreHalfwordIndexed; break;  // sthx
@@ -146,11 +148,13 @@ std::string describe(const Instruction& i) {
     case Op::AndImmediateShifted: s << "andis. r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
     case Op::LoadByteZero: s << "lbz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::LoadHalfwordZero: s << "lhz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::LoadHalfwordAlgebraic: s << "lha r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::StoreByte: s << "stb r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::StoreHalfword: s << "sth r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::LoadWordZero: s << "lwz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::LoadByteZeroIndexed: s << "lbzx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::LoadHalfwordZeroIndexed: s << "lhzx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::LoadHalfwordAlgebraicIndexed: s << "lhax r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::LoadWordZeroIndexed: s << "lwzx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::StoreByteIndexed: s << "stbx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::StoreHalfwordIndexed: s << "sthx r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;

@@ -60,6 +60,7 @@ int main() {
 
     assert(nr360::decode_ppc((34u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::LoadByteZero);
     assert(nr360::decode_ppc((40u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::LoadHalfwordZero);
+    assert(nr360::decode_ppc((42u << 26) | (5u << 21) | (3u << 16) | 2u).op == nr360::Op::LoadHalfwordAlgebraic);
     assert(nr360::decode_ppc((38u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::StoreByte);
     assert(nr360::decode_ppc((44u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::StoreHalfword);
 
@@ -75,6 +76,7 @@ int main() {
 
     assert(nr360::decode_ppc(x_form(3, 4, 5, 87)).op == nr360::Op::LoadByteZeroIndexed);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 279)).op == nr360::Op::LoadHalfwordZeroIndexed);
+    assert(nr360::decode_ppc(x_form(3, 4, 5, 343)).op == nr360::Op::LoadHalfwordAlgebraicIndexed);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 23)).op == nr360::Op::LoadWordZeroIndexed);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 215)).op == nr360::Op::StoreByteIndexed);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 407)).op == nr360::Op::StoreHalfwordIndexed);

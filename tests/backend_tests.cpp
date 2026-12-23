@@ -151,6 +151,9 @@ int main() {
     Instruction lhzx = lbzx; lhzx.op = Op::LoadHalfwordZeroIndexed;
     const auto lhzx_asm = emit_arm64(lhzx);
     assert(lhzx_asm.find("rev16 w11, w11\n") != std::string::npos);
+    Instruction lhax = lbzx; lhax.op = Op::LoadHalfwordAlgebraicIndexed;
+    const auto lhax_asm = emit_arm64(lhax);
+    assert(lhax_asm.find("rev16 w11, w11\\n    sxth w11, w11\\n") != std::string::npos);
     Instruction lwzx = lbzx; lwzx.op = Op::LoadWordZeroIndexed;
     const auto lwzx_asm = emit_arm64(lwzx);
     assert(lwzx_asm.find("rev w11, w11\n") != std::string::npos);
@@ -243,6 +246,10 @@ int main() {
     assert(lbz_asm.find("ldrb w11, [x22, w12, uxtw]") != std::string::npos);
     assert(lbz_asm.find("rev") == std::string::npos);
 
+    Instruction lha{}; lha.op = Op::LoadHalfwordAlgebraic; lha.rt = 5; lha.ra = 6; lha.immediate = 2;
+    const auto lha_asm = emit_arm64(lha);
+    assert(lha_asm.find("rev16 w11, w11\\n    sxth w11, w11\\n") != std::string::npos);
+
     Instruction lhz{};
     lhz.op = Op::LoadHalfwordZero;
     lhz.rt = 5; lhz.ra = 6; lhz.immediate = 2;
@@ -288,7 +295,7 @@ int main() {
     assembly << ".text\n.global nr360_backend_validation\nnr360_backend_validation:\n";
     std::vector<Instruction> validation_block{
         addi, mulli, rotate, insert, cmpwi, cmplwi, andi, andis,
-        mflr, mtlr, mfctr, mtctr, lbzx, lhzx, lwzx, stbx, sthx, stwx, nor,
+        mflr, mtlr, mfctr, mtctr, lbzx, lhzx, lhax, lwzx, stbx, sthx, stwx, lha, nor,
         lwz, stw, lbz, lhz, stb, sth, branch, bc
     };
     assembly << emit_arm64_block(validation_block, 0x8000);

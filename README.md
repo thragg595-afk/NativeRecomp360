@@ -54,3 +54,8 @@ There is no Xbox kernel/API compatibility implementation, GPU/audio/input runtim
 There is no iOS application target, IPA packaging, code signing, or on-device runtime. GitHub Actions currently builds and tests the portable C++ prototype on Ubuntu. Creating an installable iOS app will require an iOS application layer, an Apple build/signing environment, and a substantially more complete runtime.
 
 Only use game files and development materials you are legally entitled to use. This project does not attempt to bypass disc security or commercial protections.
+
+
+### Additional PowerPC translation coverage
+
+The partial decoder/interpreter/ARM64 emitter also supports `mflr`, `mtlr`, `mfctr`, `mtctr`, indexed `lbzx`/`lhzx`/`lhax`/`lwzx` and `stbx`/`sthx`/`stwx`, plus signed displacement load `lha`. This is not complete PowerPC or Xbox 360 compatibility; unsupported instructions remain explicitly unsupported.

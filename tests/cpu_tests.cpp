@@ -168,9 +168,10 @@ int main() {
     std::vector<std::uint8_t> indexed_memory(0x100);
     const std::uint32_t indexed_program[] = {
         x_form(4, 3, 5, 87), x_form(6, 3, 7, 279), x_form(8, 3, 9, 23),
+        x_form(13, 3, 7, 343),
         x_form(4, 3, 10, 215), x_form(6, 3, 11, 407), x_form(8, 3, 12, 151)
     };
-    for (unsigned i = 0; i < 6; ++i) {
+    for (unsigned i = 0; i < 7; ++i) {
         const auto w = indexed_program[i];
         indexed_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
         indexed_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
@@ -186,9 +187,10 @@ int main() {
     indexed_state.gpr[5] = 0; indexed_state.gpr[7] = 2; indexed_state.gpr[9] = 4;
     indexed_state.gpr[10] = 8; indexed_state.gpr[11] = 10; indexed_state.gpr[12] = 12;
     nr360::Interpreter indexed_interpreter(indexed_memory);
-    for (unsigned i = 0; i < 6; ++i) indexed_interpreter.step(indexed_state);
+    for (unsigned i = 0; i < 7; ++i) indexed_interpreter.step(indexed_state);
     assert(indexed_state.gpr[4] == 0xabu);
     assert(indexed_state.gpr[6] == 0xcdefu);
+    assert(indexed_state.gpr[13] == 0xffffcdefu);
     assert(indexed_state.gpr[8] == 0x12345678u);
     assert(indexed_memory[0x88] == 0xabu);
     assert(indexed_memory[0x8a] == 0xcdu && indexed_memory[0x8b] == 0xefu);
