@@ -1,6 +1,7 @@
 #include "nr360/dynamic_recompiler.hpp"
 
 #include "nr360/jit_memory.hpp"
+#include "nr360/jit_memory_helpers.hpp"
 #include "nr360/ppc_to_arm64.hpp"
 
 #include <algorithm>
@@ -13,14 +14,17 @@ namespace {
 
 // x19 points to CpuState::gpr; x20 points to the complete CpuState.
 constexpr std::uint32_t prologue[] = {
+    0xa9bf5bf5u, // stp x21, x22, [sp, #-16]!
     0xa9be53f3u, // stp x19, x20, [sp, #-32]!
     0xa9017bfdu, // stp x29, x30, [sp, #16]
     0xaa0003f3u, // mov x19, x0
-    0xaa0103f4u  // mov x20, x1
+    0xaa0103f4u, // mov x20, x1
+    0xaa0203f5u  // mov x21, x2 (GuestMemory*)
 };
 constexpr std::uint32_t epilogue[] = {
     0xa9417bfdu, // ldp x29, x30, [sp, #16]
     0xa8c253f3u, // ldp x19, x20, [sp], #32
+    0xa8c15bf5u, // ldp x21, x22, [sp], #16
     0xd65f03c0u  // ret
 };
 
@@ -44,7 +48,7 @@ std::vector<std::uint8_t> make_callable_block(
     return code;
 }
 
-using EntryPoint = void (*)(std::uint32_t*, CpuState*);
+using EntryPoint = void (*)(std::uint32_t*, CpuState*, GuestMemory*);
 
 } // namespace
 
@@ -76,6 +80,20 @@ void DynamicRecompiler::execute_block(
     CpuState& state,
     std::uint32_t guest_start_address,
     const std::vector<std::uint32_t>& ppc_words) {
+    execute_block_impl(state, nullptr, guest_start_address, ppc_words);
+}
+
+void DynamicRecompiler::execute_block(
+    CpuState& state, GuestMemory& memory,
+    std::uint32_t guest_start_address,
+    const std::vector<std::uint32_t>& ppc_words) {
+    execute_block_impl(state, &memory, guest_start_address, ppc_words);
+}
+
+void DynamicRecompiler::execute_block_impl(
+    CpuState& state, GuestMemory* memory,
+    std::uint32_t guest_start_address,
+    const std::vector<std::uint32_t>& ppc_words) {
     if (!host_can_execute())
         throw std::runtime_error("dynamic PowerPC recompilation execution requires an AArch64 host");
     if (ppc_words.empty())
@@ -97,9 +115,9 @@ void DynamicRecompiler::execute_block(
         found = blocks_.insert_or_assign(guest_start_address, std::move(block)).first;
     }
 
-    // The block uses x19 for guest GPRs and x20 for CpuState special registers.
-    // The wrapper preserves all callee-saved registers it modifies.
-    found->second->entry(state.gpr.data(), &state);
+    clear_jit_memory_fault();
+    found->second->entry(state.gpr.data(), &state, memory);
+    rethrow_jit_memory_fault();
 }
 
 void DynamicRecompiler::clear_cache() {
