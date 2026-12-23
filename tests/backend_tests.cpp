@@ -127,12 +127,25 @@ int main() {
         "    mvn w11, w11\n"
         "    str w11, [x19, #12]\n");
 
-    Instruction unsupported{};
-    unsupported.op = Op::LoadWordZero;
-    bool rejected = false;
-    try { (void)emit_arm64(unsupported); }
-    catch (const std::runtime_error&) { rejected = true; }
-    assert(rejected);
+    Instruction lwz{};
+    lwz.op = Op::LoadWordZero;
+    lwz.rt = 5; lwz.ra = 6; lwz.immediate = -16;
+    assert(emit_arm64(lwz) ==
+        "    ldr w9, [x19, #24]\\n"
+        "    mov w10, #-16\\n"
+        "    add w12, w9, w10\\n"
+        "    ldr w11, [x22, w12, uxtw]\\n"
+        "    str w11, [x19, #20]\\n");
+
+    Instruction stw{};
+    stw.op = Op::StoreWord;
+    stw.rt = 7; stw.ra = 0; stw.immediate = 32;
+    assert(emit_arm64(stw) ==
+        "    mov w9, wzr\\n"
+        "    mov w10, #32\\n"
+        "    add w12, w9, w10\\n"
+        "    ldr w11, [x19, #28]\\n"
+        "    str w11, [x22, w12, uxtw]\\n");
 
     std::vector<std::uint8_t> xex(32, 0);
     xex[0] = 'X'; xex[1] = 'E'; xex[2] = 'X'; xex[3] = '2';
