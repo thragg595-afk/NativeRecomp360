@@ -3,9 +3,11 @@
 #include "nr360/arm64_encoder.hpp"
 #include "nr360/cpu.hpp"
 #include "nr360/ppc_decoder.hpp"
+#include "nr360/jit_memory_helpers.hpp"
 
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -125,11 +127,104 @@ std::uint32_t ppc_mask(unsigned begin, unsigned end) {
     return mask;
 }
 
+
+void emit_u64(Arm64Encoder& out, unsigned reg, std::uint64_t value) {
+    out.movz_x(reg, static_cast<std::uint16_t>(value));
+    out.movk_x(reg, static_cast<std::uint16_t>(value >> 16), 16);
+    out.movk_x(reg, static_cast<std::uint16_t>(value >> 32), 32);
+    out.movk_x(reg, static_cast<std::uint16_t>(value >> 48), 48);
+}
+
+void emit_memory_instruction(Arm64Encoder& out, const Instruction& i,
+                             std::uint32_t guest_pc,
+                             std::vector<std::size_t>& memory_fault_exits) {
+    const bool indexed =
+        i.op == Op::LoadByteZeroIndexed ||
+        i.op == Op::LoadHalfwordZeroIndexed ||
+        i.op == Op::LoadHalfwordAlgebraicIndexed ||
+        i.op == Op::LoadWordZeroIndexed ||
+        i.op == Op::StoreByteIndexed ||
+        i.op == Op::StoreHalfwordIndexed ||
+        i.op == Op::StoreWordIndexed;
+    const bool store =
+        i.op == Op::StoreByte || i.op == Op::StoreHalfword ||
+        i.op == Op::StoreWord || i.op == Op::StoreByteIndexed ||
+        i.op == Op::StoreHalfwordIndexed || i.op == Op::StoreWordIndexed;
+
+    std::uint32_t operation = 0;
+    switch (i.op) {
+    case Op::LoadByteZero: case Op::LoadByteZeroIndexed:
+        operation = static_cast<std::uint32_t>(JitMemoryOperation::LoadByteZero); break;
+    case Op::LoadHalfwordZero: case Op::LoadHalfwordZeroIndexed:
+        operation = static_cast<std::uint32_t>(JitMemoryOperation::LoadHalfwordZero); break;
+    case Op::LoadHalfwordAlgebraic: case Op::LoadHalfwordAlgebraicIndexed:
+        operation = static_cast<std::uint32_t>(JitMemoryOperation::LoadHalfwordAlgebraic); break;
+    case Op::LoadWordZero: case Op::LoadWordZeroIndexed:
+        operation = static_cast<std::uint32_t>(JitMemoryOperation::LoadWordZero); break;
+    case Op::StoreByte: case Op::StoreByteIndexed:
+        operation = static_cast<std::uint32_t>(JitMemoryOperation::StoreByte); break;
+    case Op::StoreHalfword: case Op::StoreHalfwordIndexed:
+        operation = static_cast<std::uint32_t>(JitMemoryOperation::StoreHalfword); break;
+    case Op::StoreWord: case Op::StoreWordIndexed:
+        operation = static_cast<std::uint32_t>(JitMemoryOperation::StoreWord); break;
+    default:
+        throw std::logic_error("non-memory operation passed to JIT memory emitter");
+    }
+
+    if (i.ra == 0) out.movz_w(9, 0);
+    else load_gpr(out, i.ra, 9);
+    if (indexed) {
+        load_gpr(out, i.rb, 10);
+        out.add_w(11, 9, 10);
+    } else {
+        emit_u32(out, 10, static_cast<std::uint32_t>(
+            static_cast<std::int32_t>(i.immediate)));
+        out.add_w(11, 9, 10);
+    }
+
+    // Preserve the faulting guest PC. The helper reports failure through its
+    // return value; the wrapper rethrows the captured C++ exception later.
+    emit_u32(out, 12, guest_pc);
+    store_cpu_field(out, offsetof(CpuState, pc), 12);
+
+    if (store) load_gpr(out, i.rt, 13);
+    else out.movz_w(13, 0);
+    out.mov_x(0, 21); // GuestMemory*
+    out.mov_x(1, 20); // CpuState*
+    out.orr_w(2, 11, 11); // effective address
+    out.orr_w(3, 13, 13); // store value (ignored for loads)
+    out.movz_w(4, static_cast<std::uint16_t>(operation));
+    out.movz_w(5, i.rt);
+    const auto helper_address = reinterpret_cast<std::uintptr_t>(&jit_memory_access);
+    emit_u64(out, 16, static_cast<std::uint64_t>(helper_address));
+    out.blr_x(16);
+    out.cmp_w(0, 31);
+    memory_fault_exits.push_back(out.words().size());
+    out.b_cond(0, 1); // nonzero status exits the block without advancing PC
+}
+
 void emit_instruction(Arm64Encoder& out, const Instruction& i,
                       std::uint32_t guest_pc,
                       std::vector<std::pair<std::size_t, std::uint32_t>>& branches,
-                      std::vector<std::size_t>& block_exits) {
+                      std::vector<std::size_t>& block_exits,
+                      std::vector<std::size_t>& memory_fault_exits) {
     switch (i.op) {
+    case Op::LoadByteZero:
+    case Op::LoadHalfwordZero:
+    case Op::LoadHalfwordAlgebraic:
+    case Op::LoadWordZero:
+    case Op::StoreByte:
+    case Op::StoreHalfword:
+    case Op::StoreWord:
+    case Op::LoadByteZeroIndexed:
+    case Op::LoadHalfwordZeroIndexed:
+    case Op::LoadHalfwordAlgebraicIndexed:
+    case Op::LoadWordZeroIndexed:
+    case Op::StoreByteIndexed:
+    case Op::StoreHalfwordIndexed:
+    case Op::StoreWordIndexed:
+        emit_memory_instruction(out, i, guest_pc, memory_fault_exits);
+        return;
     case Op::CompareImmediate:
     case Op::CompareLogicalImmediate:
     case Op::CompareRegister:
@@ -772,6 +867,7 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
     std::unordered_map<std::uint32_t, std::size_t> guest_to_native;
     std::vector<std::pair<std::size_t, std::uint32_t>> branches;
     std::vector<std::size_t> block_exits;
+    std::vector<std::size_t> memory_fault_exits;
     guest_to_native.reserve(ppc_words.size());
 
     for (std::size_t index = 0; index < ppc_words.size(); ++index) {
@@ -780,7 +876,7 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
         if (!guest_to_native.emplace(guest_pc, out.words().size()).second)
             throw std::invalid_argument("PowerPC block contains duplicate wrapped guest addresses");
         const auto decoded = decode_ppc(ppc_words[index]);
-        emit_instruction(out, decoded, guest_pc, branches, block_exits);
+        emit_instruction(out, decoded, guest_pc, branches, block_exits, memory_fault_exits);
     }
 
     for (const auto& [branch_index, guest_target] : branches) {
@@ -805,8 +901,27 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
     emit_u32(out, 9, fallthrough_pc);
     store_cpu_field(out, offsetof(CpuState, pc), 9);
 
-    // Indirect branches leave the current translated block with CpuState::pc
-    // set to the guest destination. The dispatcher can then resolve that PC.
+    // Normal execution skips the shared memory-fault exit stub. A failed
+    // helper call branches to the stub, which returns without overwriting the
+    // faulting guest PC stored immediately before the call.
+    if (!memory_fault_exits.empty()) {
+        const auto skip_fault_stub = out.words().size();
+        out.b(0);
+        const auto fault_stub = out.words().size();
+        for (const auto branch_index : memory_fault_exits) {
+            const auto byte_delta =
+                (static_cast<std::int64_t>(fault_stub) -
+                 static_cast<std::int64_t>(branch_index)) * 4;
+            out.patch_b_cond(branch_index, static_cast<std::int32_t>(byte_delta));
+        }
+        out.b(0); // branch to the generated function epilogue
+        const auto end_of_body = out.words().size();
+        out.patch_b(skip_fault_stub,
+                    static_cast<std::int32_t>((end_of_body - skip_fault_stub) * 4));
+    }
+
+    // Indirect branches and memory faults leave the translated block with
+    // CpuState::pc set to the guest destination or faulting instruction.
     for (const auto branch_index : block_exits) {
         const auto byte_delta =
             (static_cast<std::int64_t>(out.words().size()) -
