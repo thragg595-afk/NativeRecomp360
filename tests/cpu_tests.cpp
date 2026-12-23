@@ -127,4 +127,19 @@ int main() {
     assert(mapped_state.gpr[5] == 0x1234abcdu);
     mapped_interpreter.step(mapped_state);
     assert(mapped_memory.read32(0x1084) == 0x1234abcdu);
+    mapped_memory.write32(0x1010, (34u << 26) | (6u << 21) | (3u << 16)); // lbz r6,0(r3)
+    mapped_memory.write32(0x1014, (40u << 26) | (7u << 21) | (3u << 16) | 2u); // lhz r7,2(r3)
+    mapped_memory.write32(0x1018, (38u << 26) | (6u << 21) | (3u << 16) | 4u); // stb r6,4(r3)
+    mapped_memory.write32(0x101c, (44u << 26) | (7u << 21) | (3u << 16) | 6u); // sth r7,6(r3)
+    mapped_memory.write8(0x1090, 0xabu);
+    mapped_memory.write16(0x1092, 0xcdefu);
+    mapped_state.pc = 0x1010;
+    mapped_interpreter.step(mapped_state);
+    mapped_interpreter.step(mapped_state);
+    mapped_interpreter.step(mapped_state);
+    mapped_interpreter.step(mapped_state);
+    assert(mapped_state.gpr[6] == 0xabu);
+    assert(mapped_state.gpr[7] == 0xcdefu);
+    assert(mapped_memory.read8(0x1094) == 0xabu);
+    assert(mapped_memory.read16(0x1096) == 0xcdefu);
 }
