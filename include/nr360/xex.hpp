@@ -10,6 +10,11 @@ struct XexHeader {
     std::uint32_t security_info_offset{};
     std::vector<XexOptionalHeader> optional_headers;
 };
+struct XexLoadedImage {
+    std::uint32_t image_base{};
+    std::uint32_t entry_point{};
+    std::vector<std::uint8_t> image;
+};
 struct XexImportLibrary {
     std::uint32_t id{};
     std::uint32_t version{};
@@ -23,4 +28,7 @@ const XexOptionalHeader* find_xex_optional_header(
 // Parses import-library metadata only; does not patch IATs or resolve kernel APIs.
 std::vector<XexImportLibrary> parse_xex2_import_libraries(
     const std::vector<std::uint8_t>& bytes, const XexHeader& header);
+// Loads only XEX2 images whose file-format metadata explicitly declares no encryption and no compression.
+// The returned byte vector is laid out by guest RVA, ready to be copied into GuestMemory at image_base.
+XexLoadedImage load_xex2_uncompressed_image(const std::vector<std::uint8_t>& bytes);
 } // namespace nr360
