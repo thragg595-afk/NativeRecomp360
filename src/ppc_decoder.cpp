@@ -67,6 +67,7 @@ Instruction decode_ppc(std::uint32_t word) {
         case 235: out.op = Op::MultiplyLowWord; break;
         case 104: out.op = Op::Negate; break;
         case 922: out.op = Op::ExtendSignHalfword; break;
+        case 954: out.op = Op::ExtendSignByte; break;
         case 444: out.op = Op::OrRegister; break;
         case 316: out.op = Op::XorRegister; break;
         case 28:  out.op = Op::AndRegister; break;
@@ -121,6 +122,8 @@ std::string describe(const Instruction& i) {
         s << "neg r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
     case Op::ExtendSignHalfword:
         s << "extsh r" << unsigned(i.ra) << ", r" << unsigned(i.rt); break;
+    case Op::ExtendSignByte:
+        s << "extsb r" << unsigned(i.ra) << ", r" << unsigned(i.rt); break;
     case Op::OrRegister:
         s << "or r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::XorRegister:
