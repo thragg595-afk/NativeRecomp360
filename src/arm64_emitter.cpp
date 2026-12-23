@@ -159,6 +159,31 @@ std::string emit_arm64(const Instruction& i) {
             << "    mvn w11, w11\n";
         store_gpr(out, i.ra, "w11");
         break;
+    case Op::CompareImmediate:
+    case Op::CompareLogicalImmediate: {
+        load_gpr(out, i.ra, "w9");
+        const bool logical = i.op == Op::CompareLogicalImmediate;
+        const auto immediate = logical
+            ? static_cast<unsigned>(static_cast<std::uint16_t>(i.immediate))
+            : static_cast<int>(i.immediate);
+        out << "    mov w10, #" << immediate << "\\n"
+            << "    cmp w9, w10\\n"
+            << "    cset w11, " << (logical ? "lo" : "lt") << "\\n"
+            << "    cset w14, " << (logical ? "hi" : "gt") << "\\n"
+            << "    cset w15, eq\\n"
+            << "    lsl w11, w11, #3\\n"
+            << "    lsl w14, w14, #2\\n"
+            << "    lsl w15, w15, #1\\n"
+            << "    orr w11, w11, w14\\n"
+            << "    orr w11, w11, w15\\n"
+            << "    ldr w13, [x21]\\n"
+            << "    ubfx w13, w13, #31, #1\\n"
+            << "    orr w11, w11, w13\\n"
+            << "    ldr w12, [x20]\\n"
+            << "    bfi w12, w11, #" << (28u - 4u * i.crfd) << ", #4\\n"
+            << "    str w12, [x20]\\n";
+        break;
+    }
     case Op::LoadWordZero:
     case Op::StoreWord:
         throw std::runtime_error("ARM64 guest-memory access is not implemented");
