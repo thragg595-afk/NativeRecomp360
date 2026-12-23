@@ -159,7 +159,8 @@ int main(int argc, char** argv) {
             std::cerr << "Usage:\n"
                       << "  nr360 <PowerPC instruction word in hex> [word ...]\n"
                       << "  nr360 inspect-xex <file.xex>\n"
-                      << "  nr360 inspect-xdvdfs <disc-image>\n";
+                      << "  nr360 inspect-xdvdfs <disc-image>\n"
+                      << "  nr360 extract-xdvdfs <disc-image> <new-output-directory>\n";
             return 2;
         }
         for (int n = 1; n < argc; ++n) {
