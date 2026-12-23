@@ -16,12 +16,21 @@ Instruction decode_ppc(std::uint32_t word) {
     case 14: // addi
     case 15: // addis
     case 24: // ori
+    case 25: // oris
+    case 26: // xori
+    case 27: // xoris
     case 32: // lwz
     case 36: // stw
-        out.op = opcode == 14 ? Op::AddImmediate
-                : opcode == 15 ? Op::AddImmediateShifted
-                : opcode == 24 ? Op::OrImmediate
-                : opcode == 32 ? Op::LoadWordZero : Op::StoreWord;
+        switch (opcode) {
+        case 14: out.op = Op::AddImmediate; break;
+        case 15: out.op = Op::AddImmediateShifted; break;
+        case 24: out.op = Op::OrImmediate; break;
+        case 25: out.op = Op::OrImmediateShifted; break;
+        case 26: out.op = Op::XorImmediate; break;
+        case 27: out.op = Op::XorImmediateShifted; break;
+        case 32: out.op = Op::LoadWordZero; break;
+        default: out.op = Op::StoreWord; break;
+        }
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
         break;
     case 18: { // b
@@ -61,7 +70,13 @@ std::string describe(const Instruction& i) {
     case Op::AddImmediateShifted:
         s << "addis r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::OrImmediate:
-        s << "ori r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+        s << "ori r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::OrImmediateShifted:
+        s << "oris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::XorImmediate:
+        s << "xori r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
+    case Op::XorImmediateShifted:
+        s << "xoris r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", " << static_cast<std::uint16_t>(i.immediate); break;
     case Op::LoadWordZero:
         s << "lwz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::StoreWord:
