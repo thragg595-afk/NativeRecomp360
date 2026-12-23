@@ -855,7 +855,8 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
 
 std::vector<std::uint8_t> PpcToArm64::compile_block(
     const std::vector<std::uint32_t>& ppc_words,
-    std::uint32_t guest_start_address) const {
+    std::uint32_t guest_start_address,
+    bool force_branch_exit) const {
     if ((guest_start_address & 3u) != 0)
         throw std::invalid_argument("guest block address must be 4-byte aligned");
     // A 32-bit PPC instruction address wraps at 0xffffffff. A block
@@ -868,6 +869,7 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
     std::vector<std::pair<std::size_t, std::uint32_t>> branches;
     std::vector<std::size_t> block_exits;
     std::vector<std::size_t> memory_fault_exits;
+    std::vector<std::pair<std::size_t, std::uint32_t>> dispatcher_branch_exits;
     guest_to_native.reserve(ppc_words.size());
 
     for (std::size_t index = 0; index < ppc_words.size(); ++index) {
@@ -880,6 +882,10 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
     }
 
     for (const auto& [branch_index, guest_target] : branches) {
+        if (force_branch_exit) {
+            dispatcher_branch_exits.emplace_back(branch_index, guest_target);
+            continue;
+        }
         const auto target = guest_to_native.find(guest_target);
         if (target == guest_to_native.end())
             throw std::runtime_error("PowerPC branch target is outside the compiled block");
@@ -918,6 +924,29 @@ std::vector<std::uint8_t> PpcToArm64::compile_block(
         const auto end_of_body = out.words().size();
         out.patch_b(skip_fault_stub,
                     static_cast<std::int32_t>((end_of_body - skip_fault_stub) * 4));
+    }
+
+    // In dispatcher mode, every direct branch exits through a small stub
+    // that publishes its guest destination before returning to the dispatcher.
+    if (!dispatcher_branch_exits.empty()) {
+        std::vector<std::size_t> stub_returns;
+        for (const auto& [branch_index, guest_target] : dispatcher_branch_exits) {
+            const auto stub_index = out.words().size();
+            const auto branch_delta =
+                (static_cast<std::int64_t>(stub_index) -
+                 static_cast<std::int64_t>(branch_index)) * 4;
+            out.patch_b(branch_index, static_cast<std::int32_t>(branch_delta));
+            emit_u32(out, 9, guest_target);
+            store_cpu_field(out, offsetof(CpuState, pc), 9);
+            stub_returns.push_back(out.words().size());
+            out.b(0);
+        }
+        const auto body_end = out.words().size();
+        for (const auto return_branch : stub_returns) {
+            const auto delta = (static_cast<std::int64_t>(body_end) -
+                                static_cast<std::int64_t>(return_branch)) * 4;
+            out.patch_b(return_branch, static_cast<std::int32_t>(delta));
+        }
     }
 
     // Indirect branches and memory faults leave the translated block with
