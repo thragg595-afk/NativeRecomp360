@@ -9,6 +9,9 @@ int main() {
     encoder.add_w(0, 1, 2);          // add w0, w1, w2
     encoder.sub_w(3, 4, 5);          // sub w3, w4, w5
     encoder.mul_w(6, 7, 8);          // mul w6, w7, w8
+    encoder.lslv_w(1, 2, 3);
+    encoder.lsrv_w(4, 5, 6);
+    encoder.csel_w(7, 8, 31, 0);
     encoder.movz_w(0, 0x1234);       // movz w0, #0x1234
     encoder.movk_w(1, 0xabcd, 16);   // movk w1, #0xabcd, lsl #16
     encoder.cmp_w(2, 3);             // cmp w2, w3
@@ -23,7 +26,10 @@ int main() {
     encoder.ret();
 
     const auto& words = encoder.words();
-    assert(words.size() == 15);
+    assert(words.size() == 18);
+    assert(words[15] == 0x1ac32041u);
+    assert(words[16] == 0x1ac624a4u);
+    assert(words[17] == 0x1a9f0107u);
     assert(words[0] == 0x0b020020u);
     assert(words[1] == 0x4b050083u);
     assert(words[2] == 0x1b087ce6u);
