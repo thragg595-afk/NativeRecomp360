@@ -59,6 +59,12 @@ void Interpreter::step(CpuState& state) const {
         state.gpr[instruction.rt] = base_register(state, instruction.ra) +
                                     (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16);
         break;
+    case Op::RotateLeftWordImmediateInsert: {
+        const auto mask = ppc_mask(instruction.mask_begin, instruction.mask_end);
+        const auto rotated = std::rotl(state.gpr[instruction.rt], instruction.shift);
+        state.gpr[instruction.ra] = (state.gpr[instruction.ra] & ~mask) | (rotated & mask);
+        break;
+    }
     case Op::RotateLeftWordImmediateMask:
         state.gpr[instruction.ra] = std::rotl(state.gpr[instruction.rt], instruction.shift) &
             ppc_mask(instruction.mask_begin, instruction.mask_end);
