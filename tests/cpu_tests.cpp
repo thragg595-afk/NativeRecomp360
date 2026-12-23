@@ -109,7 +109,7 @@ int main() {
     assert((and_state.cr >> 28) == 5u); // GT | SO
     and_interpreter.step(and_state);
     assert(and_state.gpr[6] == 0x80000000u);
-    assert((and_state.cr >> 28) == 9u); // LT | SO
+    assert((and_state.cr >> 28) == 5u); // logical GT | SO
 
     const auto spr_form = [](unsigned reg, unsigned spr, unsigned xo) {
         return (31u << 26) | (reg << 21) | ((spr & 0x1fu) << 16) |
@@ -256,6 +256,39 @@ int main() {
     try { nr360::CpuState s{}; invalid_bcctr_interpreter.step(s); }
     catch (const std::runtime_error&) { rejected_bcctr = true; }
     assert(rejected_bcctr);
+
+    // Register compares update the selected CR fields; mfcr reads CR and
+    // mtcrf replaces only the field selected by FXM.
+    std::vector<std::uint8_t> cr_memory(16);
+    const std::uint32_t cr_program[] = {
+        (31u << 26) | (2u << 23) | (3u << 16) | (4u << 11), // cmpw cr2,r3,r4
+        (31u << 26) | (3u << 23) | (3u << 16) | (4u << 11) | (32u << 1), // cmplw cr3,r3,r4
+        x_form(5, 0, 0, 19), // mfcr r5
+        (31u << 26) | (6u << 21) | (0x80u << 12) | (144u << 1) // mtcrf 0x80,r6
+    };
+    for (unsigned i = 0; i < 4; ++i) {
+        const auto w = cr_program[i];
+        cr_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        cr_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        cr_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        cr_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState cr_state{};
+    cr_state.gpr[3] = 0xffffffffu;
+    cr_state.gpr[4] = 1u;
+    cr_state.gpr[6] = 0x20000000u;
+    cr_state.xer = 0x80000000u;
+    nr360::Interpreter cr_interpreter(cr_memory);
+    cr_interpreter.step(cr_state);
+    assert(((cr_state.cr >> 20) & 0x0fu) == 9u); // CR2: LT | SO
+    cr_interpreter.step(cr_state);
+    assert(((cr_state.cr >> 16) & 0x0fu) == 5u); // CR3: GT | SO
+    cr_interpreter.step(cr_state);
+    assert(cr_state.gpr[5] == cr_state.cr);
+    cr_interpreter.step(cr_state);
+    assert((cr_state.cr >> 28) == 2u); // mtcrf replaced CR0 only
+    assert(((cr_state.cr >> 20) & 0x0fu) == 9u);
+    assert(((cr_state.cr >> 16) & 0x0fu) == 5u);
 
     // Interpreter uses the same bounded GuestMemory object for instruction fetch,
     // lwz and stw, including non-zero guest virtual bases.
