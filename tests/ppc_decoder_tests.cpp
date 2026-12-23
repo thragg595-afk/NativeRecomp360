@@ -132,6 +132,13 @@ int main() {
     assert(cmpli.crfd == 3 && cmpli.ra == 9);
     assert(static_cast<std::uint16_t>(cmpli.immediate) == 0xfffeu);
 
+    const auto bclr = nr360::decode_ppc(x_form(16, 20, 0, 16));
+    assert(bclr.op == nr360::Op::BranchConditionalToLinkRegister);
+    assert(bclr.branch_options == 16 && bclr.condition_bit == 20);
+    const auto bcctr = nr360::decode_ppc(x_form(20, 0, 0, 528));
+    assert(bcctr.op == nr360::Op::BranchConditionalToCountRegister);
+    assert(bcctr.branch_options == 20 && bcctr.condition_bit == 0);
+
     const auto unsupported = nr360::decode_ppc(0xffffffffu);
     assert(unsupported.op == nr360::Op::Unsupported);
 }
