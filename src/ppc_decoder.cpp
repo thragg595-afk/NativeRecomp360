@@ -145,6 +145,8 @@ Instruction decode_ppc(std::uint32_t word) {
         case 124: out.op = Op::NorRegister; break;
         case 284: out.op = Op::EquivalenceRegister; break;
         case 476: out.op = Op::NandRegister; break;
+        case 60: out.op = Op::AndComplementRegister; break;
+        case 412: out.op = Op::OrComplementRegister; break;
         default: out.op = Op::Unsupported; break;
         }
         if (out.op == Op::BranchConditionalToLinkRegister ||
@@ -155,6 +157,7 @@ Instruction decode_ppc(std::uint32_t word) {
         case Op::ExtendSignHalfword: case Op::ExtendSignByte: case Op::CountLeadingZerosWord:
         case Op::OrRegister: case Op::XorRegister: case Op::AndRegister: case Op::NorRegister:
         case Op::EquivalenceRegister: case Op::NandRegister:
+        case Op::AndComplementRegister: case Op::OrComplementRegister:
             out.record = (word & 1u) != 0;
             break;
         default: break;
@@ -225,6 +228,8 @@ std::string describe(const Instruction& i) {
     case Op::AndRegister: s << "and r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::EquivalenceRegister: s << "eqv r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::NandRegister: s << "nand r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::AndComplementRegister: s << "andc r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::OrComplementRegister: s << "orc r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::NorRegister: s << "nor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::Branch: s << "b " << i.branch_target << (i.absolute ? " (absolute)" : "") << (i.link ? " (link)" : ""); break;
     case Op::BranchConditional: s << "bc " << unsigned(i.branch_options) << ", " << unsigned(i.condition_bit) << ", " << i.branch_target; break;
