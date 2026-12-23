@@ -9,6 +9,12 @@ namespace {
 constexpr std::uint64_t guest_space_size = std::uint64_t{1} << 32;
 }
 
+GuestMemory GuestMemory::create_xbox360(std::size_t requested_size, std::uint32_t guest_base) {
+    if (requested_size == 0 || requested_size > xbox360_ram_capacity)
+        throw std::invalid_argument("Xbox 360 guest RAM must be between 1 byte and 512 MiB");
+    return GuestMemory(requested_size, guest_base);
+}
+
 GuestMemory::GuestMemory(std::size_t size, std::uint32_t guest_base)
     : bytes_(size, 0), guest_base_(guest_base) {
     if (static_cast<std::uint64_t>(size) > guest_space_size - guest_base_)
