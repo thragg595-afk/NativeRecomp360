@@ -6,6 +6,23 @@
 
 namespace nr360 {
 namespace {
+std::uint8_t load_be8(const std::vector<std::uint8_t>& mem, std::uint32_t address) {
+    if (address >= mem.size()) throw std::out_of_range("PowerPC byte load outside guest memory");
+    return mem[address];
+}
+std::uint16_t load_be16(const std::vector<std::uint8_t>& mem, std::uint32_t address) {
+    if (address > mem.size() || mem.size() - address < 2) throw std::out_of_range("PowerPC halfword load outside guest memory");
+    return static_cast<std::uint16_t>((std::uint16_t(mem[address]) << 8) | mem[address + 1]);
+}
+void store_be8(std::vector<std::uint8_t>& mem, std::uint32_t address, std::uint8_t value) {
+    if (address >= mem.size()) throw std::out_of_range("PowerPC byte store outside guest memory");
+    mem[address] = value;
+}
+void store_be16(std::vector<std::uint8_t>& mem, std::uint32_t address, std::uint16_t value) {
+    if (address > mem.size() || mem.size() - address < 2) throw std::out_of_range("PowerPC halfword store outside guest memory");
+    mem[address] = static_cast<std::uint8_t>(value >> 8);
+    mem[address + 1] = static_cast<std::uint8_t>(value);
+}
 std::uint32_t load_be32(const std::vector<std::uint8_t>& mem, std::uint32_t address) {
     if ((address & 3u) != 0 || address > mem.size() || mem.size() - address < 4)
         throw std::out_of_range("PowerPC lwz address is unaligned or outside guest memory");
@@ -45,6 +62,26 @@ void Interpreter::step(CpuState& state) const {
     const auto read_word = [&](std::uint32_t address) {
         if (guest_memory_) return guest_memory_->read32(address);
         if (vector_memory_) return load_be32(*vector_memory_, address);
+        throw std::logic_error("interpreter has no memory backend");
+    };
+    const auto read_byte = [&](std::uint32_t address) {
+        if (guest_memory_) return guest_memory_->read8(address);
+        if (vector_memory_) return load_be8(*vector_memory_, address);
+        throw std::logic_error("interpreter has no memory backend");
+    };
+    const auto read_halfword = [&](std::uint32_t address) {
+        if (guest_memory_) return guest_memory_->read16(address);
+        if (vector_memory_) return load_be16(*vector_memory_, address);
+        throw std::logic_error("interpreter has no memory backend");
+    };
+    const auto write_byte = [&](std::uint32_t address, std::uint8_t value) {
+        if (guest_memory_) { guest_memory_->write8(address, value); return; }
+        if (vector_memory_) { store_be8(*vector_memory_, address, value); return; }
+        throw std::logic_error("interpreter has no memory backend");
+    };
+    const auto write_halfword = [&](std::uint32_t address, std::uint16_t value) {
+        if (guest_memory_) { guest_memory_->write16(address, value); return; }
+        if (vector_memory_) { store_be16(*vector_memory_, address, value); return; }
         throw std::logic_error("interpreter has no memory backend");
     };
     const auto write_word = [&](std::uint32_t address, std::uint32_t value) {
@@ -96,6 +133,22 @@ void Interpreter::step(CpuState& state) const {
     case Op::OrImmediateShifted: state.gpr[instruction.ra] = state.gpr[instruction.rt] | (unsigned_immediate(instruction) << 16); break;
     case Op::XorImmediate: state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ unsigned_immediate(instruction); break;
     case Op::XorImmediateShifted: state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ (unsigned_immediate(instruction) << 16); break;
+    case Op::LoadByteZero: {
+        const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
+        state.gpr[instruction.rt] = read_byte(address); break;
+    }
+    case Op::LoadHalfwordZero: {
+        const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
+        state.gpr[instruction.rt] = read_halfword(address); break;
+    }
+    case Op::StoreByte: {
+        const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
+        write_byte(address, static_cast<std::uint8_t>(state.gpr[instruction.rt])); break;
+    }
+    case Op::StoreHalfword: {
+        const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
+        write_halfword(address, static_cast<std::uint16_t>(state.gpr[instruction.rt])); break;
+    }
     case Op::LoadWordZero: {
         const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
         state.gpr[instruction.rt] = read_word(address); break;
