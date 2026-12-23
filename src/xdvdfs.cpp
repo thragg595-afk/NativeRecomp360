@@ -211,4 +211,21 @@ std::vector<XdvdfsEntry> list_xdvdfs_entries_recursive(
     return result;
 }
 
+
+std::vector<std::uint8_t> read_xdvdfs_file(
+    const std::vector<std::uint8_t>& image, const XdvdfsVolume& volume,
+    const XdvdfsEntry& entry) {
+    if (entry.is_directory)
+        throw std::runtime_error("cannot read file data from an XDVDFS directory");
+    if (entry.size == 0) return {};
+    const auto offset = checked_add(volume.partition_offset,
+        std::uint64_t(entry.start_sector) * kSectorSize);
+    const auto end = checked_add(offset, entry.size);
+    if (end > image.size())
+        throw std::runtime_error("XDVDFS file data extends beyond the image");
+    const auto begin = image.begin() + static_cast<std::ptrdiff_t>(offset);
+    return std::vector<std::uint8_t>(begin,
+        begin + static_cast<std::ptrdiff_t>(entry.size));
+}
+
 } // namespace nr360
