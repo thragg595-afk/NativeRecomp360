@@ -240,6 +240,22 @@ int main() {
     assert(extended_add_xer_load && extended_add_xer_store);
     assert(xer_extended_add.size() > 2u * 20u * 4u);
 
+    // Register carry arithmetic: addc, adde., subfc and subfe update CA.
+    const auto xer_register_carry = compiler.compile_block({
+        (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (10u << 1), // addc r3,r4,r5
+        (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (138u << 1) | 1u, // adde. r6,r7,r8
+        (31u << 26) | (9u << 21) | (10u << 16) | (11u << 11) | (8u << 1), // subfc r9,r10,r11
+        (31u << 26) | (12u << 21) | (13u << 16) | (14u << 11) | (136u << 1) // subfe r12,r13,r14
+    }, 0x3fb8);
+    bool register_carry_load = false;
+    bool register_carry_store = false;
+    for (std::size_t n = 0; n < xer_register_carry.size() / 4u; ++n) {
+        register_carry_load |= word_at(xer_register_carry, n) == xer_load;
+        register_carry_store |= word_at(xer_register_carry, n) == xer_store;
+    }
+    assert(register_carry_load && register_carry_store);
+    assert(xer_register_carry.size() > 4u * 20u * 4u);
+
     // mfcr reads the whole CR and mtcrf replaces only selected CR fields.
     const auto cr_transfers = compiler.compile_block({
         (31u << 26) | (3u << 21) | (19u << 1), // mfcr r3
