@@ -35,7 +35,7 @@ int main() {
     library.name = "xboxkrnl.exe";
     library.import_thunks = {0x82000000u, 0x82000004u};
 
-    const auto unresolved_image = image;
+    auto unresolved_image = image;
     const auto resolved = nr360::resolve_xex2_imports(
         image, {library},
         [](const std::string& name, std::uint16_t ordinal, std::uint8_t type)
@@ -54,7 +54,7 @@ int main() {
     assert(get_be32(image.image, 16) == 0x4e800420u); // bctr unchanged
 
     const auto unresolved = nr360::resolve_xex2_imports(
-        const_cast<nr360::XexLoadedImage&>(unresolved_image), {library},
+        unresolved_image, {library},
         [](const std::string&, std::uint16_t, std::uint8_t)
             -> std::optional<std::uint32_t> { return std::nullopt; });
     assert(unresolved.resolved == 0);
