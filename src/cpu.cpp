@@ -279,10 +279,20 @@ void Interpreter::step(CpuState& state) const {
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
         break;
     }
-    case Op::Add:
-        state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb];
-        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+    case Op::Add: {
+        const std::uint32_t lhs = state.gpr[instruction.ra];
+        const std::uint32_t rhs = state.gpr[instruction.rb];
+        const std::uint32_t result = lhs + rhs;
+        state.gpr[instruction.rt] = result;
+        if (instruction.overflow) {
+            const bool overflow = ((~(lhs ^ rhs) & (lhs ^ result)) >> 31) != 0;
+            state.xer = (state.xer & ~(1u << 30)) |
+                        (overflow ? (1u << 30) : 0u);
+            if (overflow) state.xer |= (1u << 31); // SO is sticky.
+        }
+        if (instruction.record) set_cr0_from_result(state, result);
         break;
+    }
     case Op::SubtractFrom:
         state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra];
         if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
