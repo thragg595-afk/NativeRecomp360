@@ -13,6 +13,9 @@ public:
     void add_w(unsigned rd, unsigned rn, unsigned rm);
     void sub_w(unsigned rd, unsigned rn, unsigned rm);
     void mul_w(unsigned rd, unsigned rn, unsigned rm);
+    void orr_w(unsigned rd, unsigned rn, unsigned rm);
+    void eor_w(unsigned rd, unsigned rn, unsigned rm);
+    void and_w(unsigned rd, unsigned rn, unsigned rm);
     void movz_w(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
     void movk_w(unsigned rd, std::uint16_t immediate, unsigned shift = 0);
     void cmp_w(unsigned rn, unsigned rm);
