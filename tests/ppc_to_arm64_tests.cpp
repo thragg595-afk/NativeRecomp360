@@ -90,6 +90,13 @@ int main() {
     assert(word_at(immediate_families, 23) == 0x4a0a012bu); // xoris
     assert(word_at(immediate_families, 24) == 0xb9002e6bu); // xoris destination r11
 
+    // PPC effective addresses are 32-bit and wrap at 0xffffffff.
+    // The branch at 0xfffffffc targets the second instruction at address 0.
+    const auto wrapped_branch = compiler.compile_block(
+        {0x48000004u, 0x38600001u}, 0xfffffffcu);
+    assert(wrapped_branch.size() == 6u * 4u);
+    assert(word_at(wrapped_branch, 0) == 0x14000001u); // b +4 to wrapped block entry
+
     bool unsupported = false;
     try {
         (void)compiler.compile_block({0xffffffffu}, 0x4000);
