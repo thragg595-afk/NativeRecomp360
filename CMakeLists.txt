@@ -86,3 +86,8 @@ add_executable(xex_tests tests/xex_tests.cpp)
 target_link_libraries(xex_tests PRIVATE recomp_core)
 target_compile_options(xex_tests PRIVATE -UNDEBUG)
 add_test(NAME xex_tests COMMAND xex_tests)
+
+add_executable(xex_loader_tests tests/xex_loader_tests.cpp)
+target_link_libraries(xex_loader_tests PRIVATE recomp_core)
+target_compile_options(xex_loader_tests PRIVATE -UNDEBUG)
+add_test(NAME xex_loader_tests COMMAND xex_loader_tests)
