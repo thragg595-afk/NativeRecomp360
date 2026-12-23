@@ -9,6 +9,7 @@ Experimental, portable starting point for Xbox 360 (PowerPC) recompilation resea
 - Small interpreter for that same subset, with 32 general-purpose registers, a program counter, link register, and big-endian guest memory access.
 - Experimental AArch64 assembly-text emitter for selected integer operations. Generated snippets use x19 as a pointer to 32 consecutive 32-bit guest GPR slots and w9-w11 as scratch registers. This is still text output, not executable ARM64 machine code.
 - Bounded XEX2 fixed-header and optional-header-table reader.
+- Read-only XDVDFS volume-descriptor and root-directory reader for raw XISO and documented XGD partition offsets.
 - Unit tests and macOS GitHub Actions build.
 
 ## Build and test
@@ -18,6 +19,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ./build/nr360 38600001 60641234
+./build/nr360 inspect-xdvdfs game-image.iso
 ```
 
 ## Important limitations
