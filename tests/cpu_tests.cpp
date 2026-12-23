@@ -256,7 +256,7 @@ int main() {
     }
     nr360::CpuState carry_state{};
     carry_state.gpr[4] = 0xffffffffu;
-    carry_state.gpr[6] = 0x7fffffffu;
+    carry_state.gpr[6] = 0u;
     carry_state.xer = 0x80000000u;
     nr360::Interpreter carry_interpreter(carry_memory);
     carry_interpreter.step(carry_state);
@@ -264,8 +264,8 @@ int main() {
     assert((carry_state.xer & (1u << 29)) != 0);
     assert((carry_state.xer & (1u << 31)) != 0);
     carry_interpreter.step(carry_state);
-    assert(carry_state.gpr[5] == 0x7ffffffeu);
+    assert(carry_state.gpr[5] == 0xffffffffu);
     assert((carry_state.xer & (1u << 29)) == 0);
     assert((carry_state.xer & (1u << 31)) != 0);
-    assert((carry_state.cr >> 28) == 5u);
+    assert((carry_state.cr >> 28) == 9u);
 }

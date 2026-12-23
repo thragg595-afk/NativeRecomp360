@@ -124,16 +124,6 @@ void Interpreter::step(CpuState& state) const {
     }
     case Op::AddImmediate:
         state.gpr[instruction.rt] = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate); break;
-    case Op::AddImmediateCarry:
-    case Op::AddImmediateCarryRecord: {
-        const auto lhs = state.gpr[instruction.ra];
-        const auto rhs = static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate));
-        const std::uint64_t sum = std::uint64_t(lhs) + rhs;
-        state.gpr[instruction.rt] = static_cast<std::uint32_t>(sum);
-        state.xer = (state.xer & ~(1u << 29)) | ((sum >> 32) ? (1u << 29) : 0u);
-        if (instruction.op == Op::AddImmediateCarryRecord) set_cr0_from_result(state, state.gpr[instruction.rt]);
-        break;
-    }
     case Op::AddImmediateShifted:
         state.gpr[instruction.rt] = base_register(state, instruction.ra) + (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16); break;
     case Op::RotateLeftWordImmediateInsert: {
