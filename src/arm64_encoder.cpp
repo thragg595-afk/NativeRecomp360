@@ -144,6 +144,22 @@ void Arm64Encoder::movz_w(unsigned rd, std::uint16_t immediate, unsigned shift) 
          (static_cast<std::uint32_t>(immediate) << 5) | rd);
 }
 
+void Arm64Encoder::movz_x(unsigned rd, std::uint16_t immediate, unsigned shift) {
+    check_register(rd);
+    if (shift != 0 && shift != 16 && shift != 32 && shift != 48)
+        throw std::invalid_argument("MOVZ X shift must be 0, 16, 32 or 48");
+    emit(0xd2800000u | ((shift / 16u) << 21) |
+         (static_cast<std::uint32_t>(immediate) << 5) | rd);
+}
+
+void Arm64Encoder::movk_x(unsigned rd, std::uint16_t immediate, unsigned shift) {
+    check_register(rd);
+    if (shift != 0 && shift != 16 && shift != 32 && shift != 48)
+        throw std::invalid_argument("MOVK X shift must be 0, 16, 32 or 48");
+    emit(0xf2800000u | ((shift / 16u) << 21) |
+         (static_cast<std::uint32_t>(immediate) << 5) | rd);
+}
+
 void Arm64Encoder::movk_w(unsigned rd, std::uint16_t immediate, unsigned shift) {
     check_register(rd);
     if (shift != 0 && shift != 16)
@@ -206,7 +222,7 @@ void Arm64Encoder::patch_b_cond(std::size_t instruction_index, std::int32_t byte
     replace(instruction_index, (original & 0xff00001fu) | (imm19 << 5));
 }
 
-void Arm64Encoder::ret() {
+void Arm64Encoder::blr_x(unsigned rn) {\n    check_register(rn);\n    emit(0xd63f0000u | (rn << 5));\n}\n\nvoid Arm64Encoder::ret() {
     emit(0xd65f03c0u);
 }
 
