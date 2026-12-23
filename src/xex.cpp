@@ -162,18 +162,26 @@ XexLoadedImage load_xex2_uncompressed_image(const std::vector<std::uint8_t>& byt
         section_table + section_bytes > headers_size)
         throw std::runtime_error("PE section table exceeds image headers");
 
-    for (std::uint16_t i = 0; i < section_count; ++i) {
-        const std::size_t s = section_table + std::size_t(i) * 40u;
-        const auto virtual_size = le32(s + 8);
-        const auto virtual_address = le32(s + 12);
-        const auto raw_size = le32(s + 16);
-        const std::uint64_t span = std::max(virtual_size, raw_size);
-        if (virtual_address > image_size || span > image_size - virtual_address)
-            throw std::runtime_error("PE section exceeds SizeOfImage");
-    }
     const std::size_t payload_size = bytes.size() - pe;
     if (payload_size < headers_size || payload_size > image_size)
         throw std::runtime_error("XEX2 uncompressed PE payload size is inconsistent with SizeOfImage");
+
+    // Validate every section's RVA range and file-backed raw-data range before
+    // allocating/copying. PE section raw pointers are relative to the PE image.
+    for (std::uint16_t i = 0; i < section_count; ++i) {
+        const std::size_t section = section_table + std::size_t(i) * 40u;
+        const auto virtual_size = le32(section + 8);
+        const auto virtual_address = le32(section + 12);
+        const auto raw_size = le32(section + 16);
+        const auto raw_pointer = le32(section + 20);
+        const std::uint64_t span = std::max(virtual_size, raw_size);
+        if (virtual_address > image_size || span > image_size - virtual_address)
+            throw std::runtime_error("PE section exceeds SizeOfImage");
+        if (raw_size != 0 &&
+            (raw_pointer < headers_size || raw_pointer > payload_size ||
+             raw_size > payload_size - raw_pointer))
+            throw std::runtime_error("PE section raw data exceeds XEX payload");
+    }
 
     std::uint32_t image_base = pe_base;
     if (const auto* base = find_xex_optional_header(header, kImageBase))
@@ -190,8 +198,21 @@ XexLoadedImage load_xex2_uncompressed_image(const std::vector<std::uint8_t>& byt
     result.image_base = image_base;
     result.entry_point = entry_point;
     result.image.assign(image_size, 0);
-    std::copy(bytes.begin() + static_cast<std::ptrdiff_t>(pe), bytes.end(),
+    // Copy PE headers at RVA 0, then each section from PointerToRawData to
+    // VirtualAddress. The remaining virtual bytes stay zero-initialized.
+    std::copy(bytes.begin() + static_cast<std::ptrdiff_t>(pe),
+              bytes.begin() + static_cast<std::ptrdiff_t>(pe + headers_size),
               result.image.begin());
+    for (std::uint16_t i = 0; i < section_count; ++i) {
+        const std::size_t section = section_table + std::size_t(i) * 40u;
+        const auto virtual_address = le32(section + 12);
+        const auto raw_size = le32(section + 16);
+        const auto raw_pointer = le32(section + 20);
+        if (raw_size == 0) continue;
+        std::copy(bytes.begin() + static_cast<std::ptrdiff_t>(pe + raw_pointer),
+                  bytes.begin() + static_cast<std::ptrdiff_t>(pe + raw_pointer + raw_size),
+                  result.image.begin() + static_cast<std::ptrdiff_t>(virtual_address));
+    }
     return result;
 }
 
