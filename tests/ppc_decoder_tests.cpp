@@ -64,6 +64,8 @@ int main() {
     assert(exts.op == nr360::Op::ExtendSignHalfword && exts.rt == 17 && exts.ra == 18);
     const auto extsb = nr360::decode_ppc(x_form(19, 20, 0, 954));
     assert(extsb.op == nr360::Op::ExtendSignByte && extsb.rt == 19 && extsb.ra == 20);
+    const auto cntlzw = nr360::decode_ppc(x_form(21, 22, 0, 26));
+    assert(cntlzw.op == nr360::Op::CountLeadingZerosWord && cntlzw.rt == 21 && cntlzw.ra == 22);
     assert(nr360::decode_ppc(x_form(3, 4, 5, 124)).op == nr360::Op::NorRegister);
 
     const auto unsupported = nr360::decode_ppc(0xffffffffu);
