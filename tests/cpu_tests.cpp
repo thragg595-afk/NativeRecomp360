@@ -210,6 +210,52 @@ int main() {
     assert(record_state.gpr[3] == 0u);
     assert((record_state.cr >> 28) == 3u); // EQ | XER[SO]
 
+    // Indirect branches capture their target before applying LK, and bcctr never decrements CTR.
+    const auto branch_x_form = [](unsigned bo, unsigned bi, unsigned xo, bool link = false) {
+        return (31u << 26) | (bo << 21) | (bi << 16) | (xo << 1) | (link ? 1u : 0u);
+    };
+    std::vector<std::uint8_t> indirect_memory(12);
+    const std::uint32_t indirect_program[] = {
+        branch_x_form(20, 0, 16, true),  // bclrl: unconditional branch to old LR, set LR
+        branch_x_form(20, 0, 528, true), // bcctrl: unconditional branch to CTR, set LR
+        branch_x_form(12, 2, 16)         // bclr: branch if CR bit 2 is set
+    };
+    for (unsigned i = 0; i < 3; ++i) {
+        const auto w = indirect_program[i];
+        indirect_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        indirect_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        indirect_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        indirect_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::Interpreter indirect_interpreter(indirect_memory);
+    nr360::CpuState bclr_state{};
+    bclr_state.lr = 0x80u;
+    indirect_interpreter.step(bclr_state);
+    assert(bclr_state.pc == 0x80u && bclr_state.lr == 4u);
+    nr360::CpuState bcctr_state{};
+    bcctr_state.pc = 4u;
+    bcctr_state.ctr = 0x90u;
+    indirect_interpreter.step(bcctr_state);
+    assert(bcctr_state.pc == 0x90u && bcctr_state.ctr == 0x90u && bcctr_state.lr == 8u);
+    nr360::CpuState bclr_cond_state{};
+    bclr_cond_state.pc = 8u;
+    bclr_cond_state.lr = 0x100u;
+    bclr_cond_state.cr = 1u << (31u - 2u);
+    indirect_interpreter.step(bclr_cond_state);
+    assert(bclr_cond_state.pc == 0x100u);
+
+    std::vector<std::uint8_t> invalid_bcctr_memory(4);
+    const auto invalid_bcctr = branch_x_form(16, 0, 528);
+    invalid_bcctr_memory[0] = static_cast<std::uint8_t>(invalid_bcctr >> 24);
+    invalid_bcctr_memory[1] = static_cast<std::uint8_t>(invalid_bcctr >> 16);
+    invalid_bcctr_memory[2] = static_cast<std::uint8_t>(invalid_bcctr >> 8);
+    invalid_bcctr_memory[3] = static_cast<std::uint8_t>(invalid_bcctr);
+    nr360::Interpreter invalid_bcctr_interpreter(invalid_bcctr_memory);
+    bool rejected_bcctr = false;
+    try { nr360::CpuState s{}; invalid_bcctr_interpreter.step(s); }
+    catch (const std::runtime_error&) { rejected_bcctr = true; }
+    assert(rejected_bcctr);
+
     // Interpreter uses the same bounded GuestMemory object for instruction fetch,
     // lwz and stw, including non-zero guest virtual bases.
     nr360::GuestMemory mapped_memory(0x100, 0x1000);
