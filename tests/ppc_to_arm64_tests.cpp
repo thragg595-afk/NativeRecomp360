@@ -501,6 +501,11 @@ int main() {
     }
     assert(external_branch);
 
+    const auto dispatcher_branch = compiler.compile_block({0x48000020u}, 0x5000, true);
+    assert(dispatcher_branch.size() > 7u * 4u); // external target is emitted as an exit stub
+    const auto dispatcher_self_loop = compiler.compile_block({0x48000000u}, 0x5100, true);
+    assert(dispatcher_self_loop.size() > 7u * 4u);
+
     bool unaligned_start = false;
     try {
         (void)compiler.compile_block({0x38600001u}, 0x1001);
