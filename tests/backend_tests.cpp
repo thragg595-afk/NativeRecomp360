@@ -19,6 +19,15 @@ int main() {
         "    add w11, w9, w10\n"
         "    str w11, [x19, #12]\n");
 
+    Instruction addze{};
+    addze.op = Op::AddZeroExtended; addze.rt = 3; addze.ra = 4;
+    const auto addze_asm = emit_arm64(addze);
+    assert(addze_asm.find("ubfx w10, w10, #29, #1\n") != std::string::npos);
+    assert(addze_asm.find("adds w11, w9, w10\n") != std::string::npos);
+    assert(addze_asm.find("bfi w13, w12, #29, #1\n") != std::string::npos);
+    Instruction addze_record = addze; addze_record.record = true;
+    assert(emit_arm64(addze_record).find("bfi w15, w12, #28, #4\n") != std::string::npos);
+
     Instruction add_record = add;
     add_record.record = true;
     const auto add_record_asm = emit_arm64(add_record);
@@ -318,7 +327,7 @@ int main() {
     assembly << ".text\n.global nr360_backend_validation\nnr360_backend_validation:\n";
     std::vector<Instruction> validation_block{
         addi, subfic, addic, addic_record, mulli, rotate, insert, cmpwi, cmplwi, andi, andis,
-        add_record, mflr, mtlr, mfctr, mtctr, lbzx, lhzx, lhax, lwzx, stbx, sthx, stwx, lha, nor,
+        add_record, addze, addze_record, mflr, mtlr, mfctr, mtctr, lbzx, lhzx, lhax, lwzx, stbx, sthx, stwx, lha, nor,
         lwz, stw, lbz, lhz, stb, sth, branch, bc
     };
     assembly << emit_arm64_block(validation_block, 0x8000);

@@ -294,4 +294,29 @@ int main() {
     assert((carry_state.xer & (1u << 29)) == 0);
     assert((carry_state.xer & (1u << 31)) != 0);
     assert((carry_state.cr >> 28) == 9u);
+
+    // addze consumes XER[CA], then replaces it with the result carry-out.
+    std::vector<std::uint8_t> addze_memory(8);
+    const std::uint32_t addze_program[] = { x_form(3, 4, 0, 202), x_form(5, 6, 0, 202) | 1u };
+    for (unsigned i = 0; i < 2; ++i) {
+        const auto w = addze_program[i];
+        addze_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        addze_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        addze_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        addze_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState addze_state{};
+    addze_state.gpr[4] = 0xffffffffu;
+    addze_state.gpr[6] = 0u;
+    addze_state.xer = (1u << 31) | (1u << 29);
+    nr360::Interpreter addze_interpreter(addze_memory);
+    addze_interpreter.step(addze_state);
+    assert(addze_state.gpr[3] == 0u);
+    assert((addze_state.xer & (1u << 29)) != 0);
+    assert((addze_state.xer & (1u << 31)) != 0);
+    addze_interpreter.step(addze_state);
+    assert(addze_state.gpr[5] == 1u);
+    assert((addze_state.xer & (1u << 29)) == 0);
+    assert((addze_state.xer & (1u << 31)) != 0);
+    assert((addze_state.cr >> 28) == 5u);
 }

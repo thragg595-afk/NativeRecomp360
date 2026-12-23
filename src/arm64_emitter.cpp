@@ -179,6 +179,18 @@ std::string emit_arm64(const Instruction& i) {
         load_gpr(out, i.rt, "w11");
         out << "    str w11, [x24]\n";
         break;
+    case Op::AddZeroExtended:
+        load_gpr(out, i.ra, "w9");
+        out << "    ldr w10, [x21]\n"
+            << "    ubfx w10, w10, #29, #1\n"
+            << "    adds w11, w9, w10\n"
+            << "    cset w12, hs\n"
+            << "    ldr w13, [x21]\n"
+            << "    bfi w13, w12, #29, #1\n"
+            << "    str w13, [x21]\n";
+        store_gpr(out, i.rt, "w11");
+        if (i.record) emit_record_cr0(out);
+        break;
     case Op::Add:
         load_gpr(out, i.ra, "w9");
         load_gpr(out, i.rb, "w10");

@@ -5,7 +5,7 @@ Experimental C++20 research prototype for inspecting Xbox 360 disc/container str
 ## Current prototype
 
 - CMake-based C++20 project with automated Ubuntu builds and tests.
-- A limited 32-bit PowerPC decoder and interpreter, including selected integer arithmetic/logical instructions (including `subfic`, `addic`/`addic.` carry handling), byte/halfword/word memory operations, immediate compares, and unconditional/conditional branches.
+- A limited 32-bit PowerPC decoder and interpreter, including selected integer arithmetic/logical instructions (including `subfic`, `addic`/`addic.`, and `addze` carry handling), byte/halfword/word memory operations, immediate compares, and unconditional/conditional branches.
 - A bounded guest-memory abstraction with big-endian reads/writes and a configured maximum guest-memory capacity of 512 MiB. This is a software address-space limit, not a promise that a host device can allocate that amount.
 - An experimental AArch64 assembly-text emitter for selected instructions, including selected memory operations, compare operations, and branch-block labels/relocations.
 - A POSIX executable-memory allocation/sealing abstraction. This is infrastructure only; it is not a PowerPC JIT compiler.
@@ -58,4 +58,4 @@ Only use game files and development materials you are legally entitled to use. T
 
 ### Additional PowerPC translation coverage
 
-The partial decoder/interpreter/ARM64 emitter also supports `mflr`, `mtlr`, `mfctr`, `mtctr`, indexed `lbzx`/`lhzx`/`lhax`/`lwzx` and `stbx`/`sthx`/`stwx`, plus signed displacement load `lha`. This is not complete PowerPC or Xbox 360 compatibility; unsupported instructions remain explicitly unsupported.
+The partial decoder/interpreter/ARM64 emitter also supports `mflr`, `mtlr`, `mfctr`, `mtctr`, indexed `lbzx`/`lhzx`/`lhax`/`lwzx` and `stbx`/`sthx`/`stwx`, plus signed displacement load `lha` and carry-aware `addze`. This is not complete PowerPC or Xbox 360 compatibility; unsupported instructions remain explicitly unsupported.
