@@ -11,12 +11,18 @@
 namespace nr360 {
 namespace {
 
-// AAPCS64 wrapper:
-//   stp x19, x30, [sp, #-16]!
-//   mov x19, x0
-// The PPC translator uses x19 as its guest-GPR array base.
-constexpr std::uint32_t prologue[] = {0xa9bf7bf3u, 0xaa0003f3u};
-constexpr std::uint32_t epilogue[] = {0xa8c17bf3u, 0xd65f03c0u};
+// x19 points to CpuState::gpr; x20 points to the complete CpuState.
+constexpr std::uint32_t prologue[] = {
+    0xa9be53f3u, // stp x19, x20, [sp, #-32]!
+    0xa9017bfdu, // stp x29, x30, [sp, #16]
+    0xaa0003f3u, // mov x19, x0
+    0xaa0103f4u  // mov x20, x1
+};
+constexpr std::uint32_t epilogue[] = {
+    0xa9417bfdu, // ldp x29, x30, [sp, #16]
+    0xa8c253f3u, // ldp x19, x20, [sp], #32
+    0xd65f03c0u  // ret
+};
 
 void append_word(std::vector<std::uint8_t>& bytes, std::uint32_t word) {
     bytes.push_back(static_cast<std::uint8_t>(word));
@@ -38,7 +44,7 @@ std::vector<std::uint8_t> make_callable_block(
     return code;
 }
 
-using EntryPoint = void (*)(std::uint32_t*);
+using EntryPoint = void (*)(std::uint32_t*, CpuState*);
 
 } // namespace
 
@@ -91,9 +97,9 @@ void DynamicRecompiler::execute_block(
         found = blocks_.insert_or_assign(guest_start_address, std::move(block)).first;
     }
 
-    // The block uses x19 as a pointer to the 32 guest GPRs. The wrapper saves
-    // and restores x19 and the caller's link register around the translated body.
-    found->second->entry(state.gpr.data());
+    // The block uses x19 for guest GPRs and x20 for CpuState special registers.
+    // The wrapper preserves all callee-saved registers it modifies.
+    found->second->entry(state.gpr.data(), &state);
 }
 
 void DynamicRecompiler::clear_cache() {
