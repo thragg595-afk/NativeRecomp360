@@ -23,6 +23,23 @@ void store_gpr(std::ostringstream& out, unsigned reg, const char* source) {
     out << "    str " << source << ", [x19, #" << (reg * 4) << "]\n";
 }
 
+void emit_record_cr0(std::ostringstream& out) {
+    out << "    cmp w11, wzr\\n"
+        << "    cset w12, lt\\n"
+        << "    cset w13, gt\\n"
+        << "    cset w14, eq\\n"
+        << "    lsl w12, w12, #3\\n"
+        << "    lsl w13, w13, #2\\n"
+        << "    lsl w14, w14, #1\\n"
+        << "    orr w12, w12, w13\\n"
+        << "    orr w12, w12, w14\\n"
+        << "    ldr w15, [x21]\\n"
+        << "    ubfx w15, w15, #31, #1\\n"
+        << "    orr w12, w12, w15\\n"
+        << "    ldr w15, [x20]\\n"
+        << "    bfi w15, w12, #28, #4\\n"
+        << "    str w15, [x20]\\n";
+}
 void emit_immediate(std::ostringstream& out, const Instruction& i, const char* mnemonic,
                     bool shifted) {
     load_gpr(out, i.rt, "w9");
@@ -145,56 +162,66 @@ std::string emit_arm64(const Instruction& i) {
         load_gpr(out, i.rb, "w10");
         out << "    add w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::SubtractFrom:
         load_gpr(out, i.rb, "w9");
         load_gpr(out, i.ra, "w10");
         out << "    sub w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::MultiplyLowWord:
         load_gpr(out, i.ra, "w9");
         load_gpr(out, i.rb, "w10");
         out << "    mul w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::Negate:
         load_gpr(out, i.ra, "w9");
         out << "    neg w11, w9\n";
         store_gpr(out, i.rt, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::ExtendSignHalfword:
         load_gpr(out, i.rt, "w9");
         out << "    sxth w11, w9\n";
         store_gpr(out, i.ra, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::ExtendSignByte:
         load_gpr(out, i.rt, "w9");
         out << "    sxtb w11, w9\n";
         store_gpr(out, i.ra, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::CountLeadingZerosWord:
         load_gpr(out, i.ra, "w9");
         out << "    clz w11, w9\n";
         store_gpr(out, i.rt, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::OrRegister:
         load_gpr(out, i.rt, "w9");
         load_gpr(out, i.rb, "w10");
         out << "    orr w11, w9, w10\n";
         store_gpr(out, i.ra, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::XorRegister:
         load_gpr(out, i.rt, "w9");
         load_gpr(out, i.rb, "w10");
         out << "    eor w11, w9, w10\n";
         store_gpr(out, i.ra, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::AndRegister:
         load_gpr(out, i.rt, "w9");
         load_gpr(out, i.rb, "w10");
         out << "    and w11, w9, w10\n";
         store_gpr(out, i.ra, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::NorRegister:
         load_gpr(out, i.rt, "w9");
@@ -202,6 +229,7 @@ std::string emit_arm64(const Instruction& i) {
         out << "    orr w11, w9, w10\n"
             << "    mvn w11, w11\n";
         store_gpr(out, i.ra, "w11");
+        if (i.record) emit_record_cr0(out);
         break;
     case Op::CompareImmediate:
     case Op::CompareLogicalImmediate: {

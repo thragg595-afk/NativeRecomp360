@@ -36,6 +36,7 @@ struct Instruction {
     std::uint8_t condition_bit{};
     bool absolute{};
     bool link{};
+    bool record{};
     std::uint32_t raw{};
 };
 

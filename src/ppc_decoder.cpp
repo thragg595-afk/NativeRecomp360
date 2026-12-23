@@ -117,6 +117,14 @@ Instruction decode_ppc(std::uint32_t word) {
         case 124: out.op = Op::NorRegister; break;
         default: out.op = Op::Unsupported; break;
         }
+        switch (out.op) {
+        case Op::Add: case Op::SubtractFrom: case Op::MultiplyLowWord: case Op::Negate:
+        case Op::ExtendSignHalfword: case Op::ExtendSignByte: case Op::CountLeadingZerosWord:
+        case Op::OrRegister: case Op::XorRegister: case Op::AndRegister: case Op::NorRegister:
+            out.record = (word & 1u) != 0;
+            break;
+        default: break;
+        }
         break;
     }
     default:

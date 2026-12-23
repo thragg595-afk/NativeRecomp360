@@ -196,6 +196,20 @@ int main() {
     assert(indexed_memory[0x8a] == 0xcdu && indexed_memory[0x8b] == 0xefu);
     assert(indexed_memory[0x8c] == 0x12u && indexed_memory[0x8f] == 0x78u);
 
+    std::vector<std::uint8_t> record_memory(4);
+    const auto add_record_word = x_form(3, 1, 2, 266) | 1u;
+    record_memory[0] = static_cast<std::uint8_t>(add_record_word >> 24);
+    record_memory[1] = static_cast<std::uint8_t>(add_record_word >> 16);
+    record_memory[2] = static_cast<std::uint8_t>(add_record_word >> 8);
+    record_memory[3] = static_cast<std::uint8_t>(add_record_word);
+    nr360::CpuState record_state{};
+    record_state.gpr[1] = 0xffffffffu; record_state.gpr[2] = 1u;
+    record_state.xer = 0x80000000u;
+    nr360::Interpreter record_interpreter(record_memory);
+    record_interpreter.step(record_state);
+    assert(record_state.gpr[3] == 0u);
+    assert((record_state.cr >> 28) == 3u); // EQ | XER[SO]
+
     // Interpreter uses the same bounded GuestMemory object for instruction fetch,
     // lwz and stw, including non-zero guest virtual bases.
     nr360::GuestMemory mapped_memory(0x100, 0x1000);

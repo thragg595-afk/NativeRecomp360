@@ -19,6 +19,12 @@ int main() {
         "    add w11, w9, w10\n"
         "    str w11, [x19, #12]\n");
 
+    Instruction add_record = add;
+    add_record.record = true;
+    const auto add_record_asm = emit_arm64(add_record);
+    assert(add_record_asm.find("cmp w11, wzr\\n") != std::string::npos);
+    assert(add_record_asm.find("bfi w15, w12, #28, #4\\n") != std::string::npos);
+
     Instruction addi{};
     addi.op = Op::AddImmediate;
     addi.rt = 0; addi.ra = 0; addi.immediate = -1;
@@ -295,7 +301,7 @@ int main() {
     assembly << ".text\n.global nr360_backend_validation\nnr360_backend_validation:\n";
     std::vector<Instruction> validation_block{
         addi, mulli, rotate, insert, cmpwi, cmplwi, andi, andis,
-        mflr, mtlr, mfctr, mtctr, lbzx, lhzx, lhax, lwzx, stbx, sthx, stwx, lha, nor,
+        add_record, mflr, mtlr, mfctr, mtctr, lbzx, lhzx, lhax, lwzx, stbx, sthx, stwx, lha, nor,
         lwz, stw, lbz, lhz, stb, sth, branch, bc
     };
     assembly << emit_arm64_block(validation_block, 0x8000);

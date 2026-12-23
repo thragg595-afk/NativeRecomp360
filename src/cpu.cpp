@@ -52,6 +52,12 @@ std::uint32_t ppc_mask(unsigned begin, unsigned end) {
 std::uint32_t unsigned_immediate(const Instruction& i) {
     return static_cast<std::uint16_t>(i.immediate);
 }
+void set_cr0_from_result(CpuState& state, std::uint32_t value) {
+    const auto signed_value = static_cast<std::int32_t>(value);
+    const std::uint32_t nibble = (signed_value < 0 ? 8u : (signed_value > 0 ? 4u : 2u)) |
+        ((state.xer >> 31) & 1u);
+    state.cr = (state.cr & 0x0fffffffu) | (nibble << 28);
+}
 void set_cr_field(CpuState& state, unsigned field, std::uint32_t nibble) {
     const unsigned shift = 28u - field * 4u;
     state.cr = (state.cr & ~(0xfu << shift)) | ((nibble & 0xfu) << shift);
@@ -192,19 +198,50 @@ void Interpreter::step(CpuState& state) const {
     case Op::MoveToLinkRegister: state.lr = state.gpr[instruction.rt]; break;
     case Op::MoveFromCountRegister: state.gpr[instruction.rt] = state.ctr; break;
     case Op::MoveToCountRegister: state.ctr = state.gpr[instruction.rt]; break;
-    case Op::Add: state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb]; break;
-    case Op::SubtractFrom: state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra]; break;
-    case Op::MultiplyLowWord: state.gpr[instruction.rt] = state.gpr[instruction.ra] * state.gpr[instruction.rb]; break;
-    case Op::Negate: state.gpr[instruction.rt] = 0u - state.gpr[instruction.ra]; break;
+    case Op::Add:
+        state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb];
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        break;
+    case Op::SubtractFrom:
+        state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra];
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        break;
+    case Op::MultiplyLowWord:
+        state.gpr[instruction.rt] = state.gpr[instruction.ra] * state.gpr[instruction.rb];
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        break;
+    case Op::Negate:
+        state.gpr[instruction.rt] = 0u - state.gpr[instruction.ra];
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        break;
     case Op::ExtendSignHalfword:
-        state.gpr[instruction.ra] = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(state.gpr[instruction.rt] & 0xffffu))); break;
+        state.gpr[instruction.ra] = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(state.gpr[instruction.rt] & 0xffffu)));
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
+        break;
     case Op::ExtendSignByte:
-        state.gpr[instruction.ra] = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(state.gpr[instruction.rt] & 0xffu))); break;
-    case Op::CountLeadingZerosWord: state.gpr[instruction.rt] = static_cast<std::uint32_t>(std::countl_zero(state.gpr[instruction.ra])); break;
-    case Op::OrRegister: state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb]; break;
-    case Op::XorRegister: state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ state.gpr[instruction.rb]; break;
-    case Op::AndRegister: state.gpr[instruction.ra] = state.gpr[instruction.rt] & state.gpr[instruction.rb]; break;
-    case Op::NorRegister: state.gpr[instruction.ra] = ~(state.gpr[instruction.rt] | state.gpr[instruction.rb]); break;
+        state.gpr[instruction.ra] = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(state.gpr[instruction.rt] & 0xffu)));
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
+        break;
+    case Op::CountLeadingZerosWord:
+        state.gpr[instruction.rt] = static_cast<std::uint32_t>(std::countl_zero(state.gpr[instruction.ra]));
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.rt]);
+        break;
+    case Op::OrRegister:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb];
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
+        break;
+    case Op::XorRegister:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ state.gpr[instruction.rb];
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
+        break;
+    case Op::AndRegister:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] & state.gpr[instruction.rb];
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
+        break;
+    case Op::NorRegister:
+        state.gpr[instruction.ra] = ~(state.gpr[instruction.rt] | state.gpr[instruction.rb]);
+        if (instruction.record) set_cr0_from_result(state, state.gpr[instruction.ra]);
+        break;
     case Op::Branch:
         if (instruction.link) state.lr = current_pc + 4;
         state.pc = instruction.absolute ? instruction.branch_target : current_pc + instruction.branch_target; break;

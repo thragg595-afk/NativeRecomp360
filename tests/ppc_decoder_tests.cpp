@@ -83,6 +83,8 @@ int main() {
     assert(nr360::decode_ppc(x_form(3, 4, 5, 151)).op == nr360::Op::StoreWordIndexed);
 
     const auto add = nr360::decode_ppc(x_form(3, 4, 5, 266));
+    const auto add_record = nr360::decode_ppc(x_form(3, 4, 5, 266) | 1u);
+    assert(add_record.op == nr360::Op::Add && add_record.record);
     assert(add.op == nr360::Op::Add && add.rt == 3 && add.ra == 4 && add.rb == 5);
 
     const auto subf = nr360::decode_ppc(x_form(6, 7, 8, 40));
