@@ -100,7 +100,7 @@ int main() {
     assert(rotate.size() == 17u * 4u);
     assert(word_at(rotate, 1) == 0x13896d2au); // extr w10,w9,w9,#27 (ROR 5)
     assert(word_at(rotate, 4) == 0x0a0c014bu); // and w11,w10,w12
-    assert(word_at(rotate, 7) == 0x1389782au); // extr w10,w9,w9,#30 (ROR 2)
+    assert(word_at(rotate, 7) == 0x1389792au); // extr w10,w9,w9,#30 (ROR 2)
 
     const auto rotate_register = compiler.compile_block({
         (23u << 26) | (3u << 21) | (4u << 16) | (5u << 11) |
