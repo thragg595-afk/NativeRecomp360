@@ -124,6 +124,22 @@ std::string emit_arm64(const Instruction& i) {
             << "    str w15, [x20]\n";
         break;
     }
+    case Op::MoveFromLinkRegister:
+        out << "    ldr w11, [x23]\\n";
+        store_gpr(out, i.rt, "w11");
+        break;
+    case Op::MoveToLinkRegister:
+        load_gpr(out, i.rt, "w11");
+        out << "    str w11, [x23]\\n";
+        break;
+    case Op::MoveFromCountRegister:
+        out << "    ldr w11, [x24]\\n";
+        store_gpr(out, i.rt, "w11");
+        break;
+    case Op::MoveToCountRegister:
+        load_gpr(out, i.rt, "w11");
+        out << "    str w11, [x24]\\n";
+        break;
     case Op::Add:
         load_gpr(out, i.ra, "w9");
         load_gpr(out, i.rb, "w10");

@@ -63,6 +63,16 @@ int main() {
     assert(nr360::decode_ppc((38u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::StoreByte);
     assert(nr360::decode_ppc((44u << 26) | (5u << 21) | (3u << 16)).op == nr360::Op::StoreHalfword);
 
+    const auto spr_form = [](unsigned reg, unsigned spr, unsigned xo) {
+        return (31u << 26) | (reg << 21) | ((spr & 0x1fu) << 16) |
+               ((spr & 0x3e0u) << 6) | (xo << 1);
+    };
+    assert(nr360::decode_ppc(spr_form(3, 8, 339)).op == nr360::Op::MoveFromLinkRegister);
+    assert(nr360::decode_ppc(spr_form(4, 8, 467)).op == nr360::Op::MoveToLinkRegister);
+    assert(nr360::decode_ppc(spr_form(5, 9, 339)).op == nr360::Op::MoveFromCountRegister);
+    assert(nr360::decode_ppc(spr_form(6, 9, 467)).op == nr360::Op::MoveToCountRegister);
+    assert(nr360::decode_ppc(spr_form(3, 1, 339)).op == nr360::Op::Unsupported);
+
     const auto add = nr360::decode_ppc(x_form(3, 4, 5, 266));
     assert(add.op == nr360::Op::Add && add.rt == 3 && add.ra == 4 && add.rb == 5);
 

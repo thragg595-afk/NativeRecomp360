@@ -110,6 +110,34 @@ int main() {
     assert(and_state.gpr[6] == 0x80000000u);
     assert((and_state.cr >> 28) == 9u); // LT | SO
 
+    const auto spr_form = [](unsigned reg, unsigned spr, unsigned xo) {
+        return (31u << 26) | (reg << 21) | ((spr & 0x1fu) << 16) |
+               ((spr & 0x3e0u) << 6) | (xo << 1);
+    };
+    std::vector<std::uint8_t> spr_memory(16);
+    const std::uint32_t spr_program[] = {
+        spr_form(3, 8, 339), spr_form(4, 9, 339),
+        spr_form(5, 8, 467), spr_form(6, 9, 467)
+    };
+    for (unsigned i = 0; i < 4; ++i) {
+        const auto w = spr_program[i];
+        spr_memory[i * 4] = static_cast<std::uint8_t>(w >> 24);
+        spr_memory[i * 4 + 1] = static_cast<std::uint8_t>(w >> 16);
+        spr_memory[i * 4 + 2] = static_cast<std::uint8_t>(w >> 8);
+        spr_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
+    }
+    nr360::CpuState spr_state{};
+    spr_state.lr = 0x12345678u;
+    spr_state.ctr = 0x87654321u;
+    spr_state.gpr[5] = 0xabcdef01u;
+    spr_state.gpr[6] = 0x10203040u;
+    nr360::Interpreter spr_interpreter(spr_memory);
+    for (unsigned i = 0; i < 4; ++i) spr_interpreter.step(spr_state);
+    assert(spr_state.gpr[3] == 0x12345678u);
+    assert(spr_state.gpr[4] == 0x87654321u);
+    assert(spr_state.lr == 0xabcdef01u);
+    assert(spr_state.ctr == 0x10203040u);
+
     const std::uint32_t bc_word = (16u << 26) | (12u << 21) | (2u << 16) | 8u | 1u;
     std::vector<std::uint8_t> branch_memory(16);
     branch_memory[0] = static_cast<std::uint8_t>(bc_word >> 24);

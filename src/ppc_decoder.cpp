@@ -84,6 +84,18 @@ Instruction decode_ppc(std::uint32_t word) {
     case 31: {
         const auto xo = static_cast<std::uint16_t>((word >> 1) & 0x3ff);
         switch (xo) {
+        case 339: { // mfspr: only LR and CTR are currently modeled
+            const auto spr = static_cast<std::uint16_t>(((word >> 16) & 0x1fu) | ((word >> 6) & 0x3e0u));
+            if (spr == 8) out.op = Op::MoveFromLinkRegister;
+            else if (spr == 9) out.op = Op::MoveFromCountRegister;
+            break;
+        }
+        case 467: { // mtspr: only LR and CTR are currently modeled
+            const auto spr = static_cast<std::uint16_t>(((word >> 16) & 0x1fu) | ((word >> 6) & 0x3e0u));
+            if (spr == 8) out.op = Op::MoveToLinkRegister;
+            else if (spr == 9) out.op = Op::MoveToCountRegister;
+            break;
+        }
         case 266: out.op = Op::Add; break;
         case 40: out.op = Op::SubtractFrom; break;
         case 235: out.op = Op::MultiplyLowWord; break;
@@ -132,6 +144,10 @@ std::string describe(const Instruction& i) {
     case Op::StoreHalfword: s << "sth r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::LoadWordZero: s << "lwz r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
     case Op::StoreWord: s << "stw r" << unsigned(i.rt) << ", " << i.immediate << "(r" << unsigned(i.ra) << ")"; break;
+    case Op::MoveFromLinkRegister: s << "mflr r" << unsigned(i.rt); break;
+    case Op::MoveToLinkRegister: s << "mtlr r" << unsigned(i.rt); break;
+    case Op::MoveFromCountRegister: s << "mfctr r" << unsigned(i.rt); break;
+    case Op::MoveToCountRegister: s << "mtctr r" << unsigned(i.rt); break;
     case Op::Add: s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::SubtractFrom: s << "subf r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::MultiplyLowWord: s << "mullw r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;

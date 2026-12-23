@@ -169,6 +169,10 @@ void Interpreter::step(CpuState& state) const {
         const auto address = base_register(state, instruction.ra) + static_cast<std::int32_t>(instruction.immediate);
         write_word(address, state.gpr[instruction.rt]); break;
     }
+    case Op::MoveFromLinkRegister: state.gpr[instruction.rt] = state.lr; break;
+    case Op::MoveToLinkRegister: state.lr = state.gpr[instruction.rt]; break;
+    case Op::MoveFromCountRegister: state.gpr[instruction.rt] = state.ctr; break;
+    case Op::MoveToCountRegister: state.ctr = state.gpr[instruction.rt]; break;
     case Op::Add: state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb]; break;
     case Op::SubtractFrom: state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra]; break;
     case Op::MultiplyLowWord: state.gpr[instruction.rt] = state.gpr[instruction.ra] * state.gpr[instruction.rb]; break;

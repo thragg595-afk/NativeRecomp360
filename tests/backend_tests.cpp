@@ -131,6 +131,19 @@ int main() {
     assert(andis_asm.find("lsl w10, w10, #16\n") != std::string::npos);
     assert(andis_asm.find("and w11, w9, w10\n") != std::string::npos);
 
+    Instruction mflr{};
+    mflr.op = Op::MoveFromLinkRegister; mflr.rt = 3;
+    assert(emit_arm64(mflr) == "    ldr w11, [x23]\\n    str w11, [x19, #12]\\n");
+    Instruction mtlr{};
+    mtlr.op = Op::MoveToLinkRegister; mtlr.rt = 4;
+    assert(emit_arm64(mtlr) == "    ldr w11, [x19, #16]\\n    str w11, [x23]\\n");
+    Instruction mfctr{};
+    mfctr.op = Op::MoveFromCountRegister; mfctr.rt = 5;
+    assert(emit_arm64(mfctr) == "    ldr w11, [x24]\\n    str w11, [x19, #20]\\n");
+    Instruction mtctr{};
+    mtctr.op = Op::MoveToCountRegister; mtctr.rt = 6;
+    assert(emit_arm64(mtctr) == "    ldr w11, [x19, #24]\\n    str w11, [x24]\\n");
+
     Instruction nor{};
     nor.op = Op::NorRegister;
     nor.rt = 2; nor.ra = 3; nor.rb = 4;
@@ -257,7 +270,8 @@ int main() {
     assert(assembly.good());
     assembly << ".text\n.global nr360_backend_validation\nnr360_backend_validation:\n";
     std::vector<Instruction> validation_block{
-        addi, mulli, rotate, insert, cmpwi, cmplwi, andi, andis, nor,
+        addi, mulli, rotate, insert, cmpwi, cmplwi, andi, andis,
+        mflr, mtlr, mfctr, mtctr, nor,
         lwz, stw, lbz, lhz, stb, sth, branch, bc
     };
     assembly << emit_arm64_block(validation_block, 0x8000);
