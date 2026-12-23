@@ -89,4 +89,108 @@ std::vector<XexImportLibrary> parse_xex2_import_libraries(
     }
     return result;
 }
+
+XexLoadedImage load_xex2_uncompressed_image(const std::vector<std::uint8_t>& bytes) {
+    constexpr std::uint32_t kFileFormatInfo = 0x000003ffu;
+    constexpr std::uint32_t kImageBase = 0x00010201u;
+    constexpr std::uint32_t kEntryPoint = 0x00010100u;
+    constexpr std::uint32_t kMaxImageSize = 256u * 1024u * 1024u;
+    const auto header = parse_xex2_header(bytes);
+    if (header.pe_data_offset > bytes.size())
+        throw std::runtime_error("XEX2 PE payload offset is outside the file");
+    const auto* format = find_xex_optional_header(header, kFileFormatInfo);
+    if (!format) throw std::runtime_error("XEX2 file-format metadata is required");
+    const std::size_t format_offset = format->value;
+    const auto format_size = be32(bytes, format_offset);
+    if (format_size < 8 || format_offset > bytes.size() ||
+        format_size > bytes.size() - format_offset)
+        throw std::runtime_error("invalid XEX2 file-format metadata bounds");
+    const auto encryption = be16(bytes, format_offset + 4);
+    const auto compression = be16(bytes, format_offset + 6);
+    if (encryption != 0 || compression != 0)
+        throw std::runtime_error("XEX2 loader supports only unencrypted, uncompressed images");
+
+    const std::size_t pe = header.pe_data_offset;
+    auto le16 = [&bytes, pe](std::size_t off) -> std::uint16_t {
+        if (pe > bytes.size() || off > bytes.size() - pe || bytes.size() - pe - off < 2)
+            throw std::runtime_error("truncated XEX2 PE field");
+        const auto p = pe + off;
+        return static_cast<std::uint16_t>(bytes[p] | (std::uint16_t(bytes[p + 1]) << 8));
+    };
+    auto le32 = [&bytes, pe](std::size_t off) -> std::uint32_t {
+        if (pe > bytes.size() || off > bytes.size() - pe || bytes.size() - pe - off < 4)
+            throw std::runtime_error("truncated XEX2 PE field");
+        const auto p = pe + off;
+        return std::uint32_t(bytes[p]) | (std::uint32_t(bytes[p + 1]) << 8) |
+               (std::uint32_t(bytes[p + 2]) << 16) | (std::uint32_t(bytes[p + 3]) << 24);
+    };
+    if (pe > bytes.size() || bytes.size() - pe < 0x40 ||
+        le16(0) != 0x5a4d)
+        throw std::runtime_error("XEX2 payload does not contain a valid DOS/PE image");
+    const auto nt = le32(0x3c);
+    if (nt > bytes.size() - pe || bytes.size() - pe - nt < 24)
+        throw std::runtime_error("XEX2 PE NT headers are outside the payload");
+    if (le32(nt) != 0x00004550u)
+        throw std::runtime_error("invalid PE signature in XEX2 payload");
+    const auto machine = le16(nt + 4);
+    const auto section_count = le16(nt + 6);
+    const auto optional_size = le16(nt + 20);
+    const auto characteristics = le16(nt + 22);
+    if (machine != 0x01f2u || (characteristics & 0x0100u) == 0)
+        throw std::runtime_error("PE image is not 32-bit big-endian PowerPC");
+    if (section_count == 0 || section_count > 96 || optional_size < 96)
+        throw std::runtime_error("unsupported or invalid PE section/optional-header count");
+    const std::size_t opt = std::size_t(nt) + 24;
+    if (opt > bytes.size() - pe || optional_size > bytes.size() - pe - opt)
+        throw std::runtime_error("truncated PE optional header");
+    if (le16(opt) != 0x010bu)
+        throw std::runtime_error("XEX PE image is not PE32");
+    const auto pe_entry = le32(opt + 16);
+    const auto pe_base = le32(opt + 28);
+    const auto image_size = le32(opt + 56);
+    const auto headers_size = le32(opt + 60);
+    const auto subsystem = le16(opt + 68);
+    if (subsystem != 14u)
+        throw std::runtime_error("PE subsystem is not Xbox 360");
+    if (image_size == 0 || image_size > kMaxImageSize || headers_size == 0 ||
+        headers_size > image_size || headers_size > bytes.size() - pe)
+        throw std::runtime_error("invalid PE image/header size");
+    const std::size_t section_table = opt + optional_size;
+    const std::size_t section_bytes = std::size_t(section_count) * 40u;
+    if (section_table > bytes.size() - pe ||
+        section_bytes > bytes.size() - pe - section_table ||
+        section_table + section_bytes > headers_size)
+        throw std::runtime_error("PE section table exceeds image headers");
+
+    for (std::uint16_t i = 0; i < section_count; ++i) {
+        const std::size_t s = section_table + std::size_t(i) * 40u;
+        const auto virtual_size = le32(s + 8);
+        const auto virtual_address = le32(s + 12);
+        const auto raw_size = le32(s + 16);
+        const std::uint64_t span = std::max(virtual_size, raw_size);
+        if (virtual_address > image_size || span > image_size - virtual_address)
+            throw std::runtime_error("PE section exceeds SizeOfImage");
+    }
+    if (image_size > bytes.size() - pe)
+        throw std::runtime_error("XEX2 uncompressed PE basefile is truncated");
+
+    std::uint32_t image_base = pe_base;
+    if (const auto* base = find_xex_optional_header(header, kImageBase))
+        image_base = base->value;
+    std::uint32_t entry_point = image_base + pe_entry;
+    if (const auto* entry = find_xex_optional_header(header, kEntryPoint))
+        entry_point = entry->value;
+    const std::uint64_t image_end = std::uint64_t(image_base) + image_size;
+    if (image_end > (std::uint64_t{1} << 32) || entry_point < image_base ||
+        std::uint64_t(entry_point) >= image_end)
+        throw std::runtime_error("XEX2 entry point or image base is outside the 32-bit image range");
+
+    XexLoadedImage result;
+    result.image_base = image_base;
+    result.entry_point = entry_point;
+    result.image.assign(bytes.begin() + static_cast<std::ptrdiff_t>(pe),
+                        bytes.begin() + static_cast<std::ptrdiff_t>(pe + image_size));
+    return result;
+}
+
 } // namespace nr360
