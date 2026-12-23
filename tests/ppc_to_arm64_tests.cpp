@@ -212,11 +212,11 @@ int main() {
         (31u << 26) | (3u << 21) | (19u << 1), // mfcr r3
         (31u << 26) | (4u << 21) | (0x80u << 12) | (144u << 1) // mtcrf 0x80,r4
     }, 0x3fB0);
-    assert(cr_transfers.size() >= 2u * 4u);
+    assert(cr_transfers.size() == 15u * 4u);
     assert(word_at(cr_transfers, 0) ==
            (0xb9400000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 9u));
     assert(word_at(cr_transfers, 1) == 0xb9000e69u);
-    assert(word_at(cr_transfers, cr_transfers.size() / 4u - 1u) ==
+    assert(word_at(cr_transfers, 14) ==
            (0xb9000000u | ((offsetof(nr360::CpuState, cr) / 4u) << 10) | (20u << 5) | 10u));
 
     // LR/CTR moves access the special-register fields through x20, the
