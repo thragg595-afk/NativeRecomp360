@@ -240,7 +240,7 @@ int main() {
     assert(word_at(cr_updates, 3) == 0x6b0a013fu); // cmp w9,w10
 
     const auto fallthrough_pc = compiler.compile_block({0x38600001u}, 0x5000);
-    assert(word_at(fallthrough_pc, fallthrough_pc.size() / 4u - 3u) == 0x52805009u);
+    assert(word_at(fallthrough_pc, fallthrough_pc.size() / 4u - 3u) == 0x528a0089u);
     assert(word_at(fallthrough_pc, fallthrough_pc.size() / 4u - 2u) == 0x72a00009u);
     assert(word_at(fallthrough_pc, fallthrough_pc.size() / 4u - 1u) ==
         (0xb9000000u | ((offsetof(nr360::CpuState, pc) / 4u) << 10) | (20u << 5) | 9u));
