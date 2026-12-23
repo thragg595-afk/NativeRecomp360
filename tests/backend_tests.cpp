@@ -61,6 +61,14 @@ int main() {
         "    mul w11, w9, w10\n"
         "    str w11, [x19, #24]\n");
 
+    Instruction exts{};
+    exts.op = Op::ExtendSignHalfword;
+    exts.rt = 17; exts.ra = 18;
+    assert(emit_arm64(exts) ==
+        "    ldr w9, [x19, #68]\n"
+        "    sxth w11, w9\n"
+        "    str w11, [x19, #72]\n");
+
     Instruction nor{};
     nor.op = Op::NorRegister;
     nor.rt = 2; nor.ra = 3; nor.rb = 4;
