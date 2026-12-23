@@ -27,10 +27,10 @@ int main() {
     encoder.b(16);                   // b +16
     encoder.b_cond(8, 0);             // b.eq +8
     encoder.ret();
-    encoder.cset_w(10, 11); // cset w10, lt
+    encoder.cset_w(10, 11); // cset w10, lt\n    encoder.movz_x(16, 0x1234);\n    encoder.movk_x(16, 0xabcd, 48);\n    encoder.blr_x(16);
 
     const auto& words = encoder.words();
-    assert(words.size() == 22);
+    assert(words.size() == 25);
     assert(words[0] == 0x0b020020u);
     assert(words[1] == 0x4b050083u);
     assert(words[2] == 0x1b087ce6u);
@@ -52,7 +52,7 @@ int main() {
     assert(words[18] == 0x14000004u);
     assert(words[19] == 0x54000040u);
     assert(words[20] == 0xd65f03c0u);
-    assert(words[21] == 0x1a9fa7eau); // cset w10, lt
+    assert(words[21] == 0x1a9fa7eau); // cset w10, lt\n    assert(words[22] == 0xd2824690u); // movz x16, #0x1234\n    assert(words[23] == 0xf2f579b0u); // movk x16, #0xabcd, lsl #48\n    assert(words[24] == 0xd63f0200u); // blr x16
 
     const auto& bytes = encoder.bytes();
     assert(bytes.size() == words.size() * 4);
@@ -74,7 +74,7 @@ int main() {
     catch (const std::invalid_argument&) { bad_register = true; }
     assert(bad_register);
 
-    bool bad_move_shift = false;
+    bool bad_x_move_shift = false;\n    try { nr360::Arm64Encoder invalid; invalid.movz_x(0, 1, 24); }\n    catch (const std::invalid_argument&) { bad_x_move_shift = true; }\n    assert(bad_x_move_shift);\n\n    bool bad_move_shift = false;
     try { nr360::Arm64Encoder invalid; invalid.movz_w(0, 1, 8); }
     catch (const std::invalid_argument&) { bad_move_shift = true; }
     assert(bad_move_shift);
