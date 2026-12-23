@@ -27,24 +27,24 @@ int main() {
 
     const auto& words = encoder.words();
     assert(words.size() == 18);
-    assert(words[15] == 0x1ac32041u);
-    assert(words[16] == 0x1ac624a4u);
-    assert(words[17] == 0x1a9f0107u);
     assert(words[0] == 0x0b020020u);
     assert(words[1] == 0x4b050083u);
     assert(words[2] == 0x1b087ce6u);
-    assert(words[3] == 0x52824680u);
-    assert(words[4] == 0x72b579a1u);
-    assert(words[5] == 0x6b03005fu);
-    assert(words[6] == 0x2a2403e3u);
-    assert(words[7] == 0x13003cc5u);
-    assert(words[8] == 0x13001d07u);
-    assert(words[9] == 0x5ac01149u);
-    assert(words[10] == 0xb9400d49u);
-    assert(words[11] == 0xb900118bu);
-    assert(words[12] == 0x14000004u);
-    assert(words[13] == 0x54000040u);
-    assert(words[14] == 0xd65f03c0u);
+    assert(words[3] == 0x1ac32041u); // lslv w1, w2, w3
+    assert(words[4] == 0x1ac624a4u); // lsrv w4, w5, w6
+    assert(words[5] == 0x1a9f0107u); // csel w7, w8, wzr, eq
+    assert(words[6] == 0x52824680u);
+    assert(words[7] == 0x72b579a1u);
+    assert(words[8] == 0x6b03005fu);
+    assert(words[9] == 0x2a2403e3u);
+    assert(words[10] == 0x13003cc5u);
+    assert(words[11] == 0x13001d07u);
+    assert(words[12] == 0x5ac01149u);
+    assert(words[13] == 0xb9400d49u);
+    assert(words[14] == 0xb900118bu);
+    assert(words[15] == 0x14000004u);
+    assert(words[16] == 0x54000040u);
+    assert(words[17] == 0xd65f03c0u);
 
     const auto& bytes = encoder.bytes();
     assert(bytes.size() == words.size() * 4);
