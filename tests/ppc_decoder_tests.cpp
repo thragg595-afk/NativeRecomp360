@@ -3,16 +3,30 @@
 #include <cassert>
 #include <cstdint>
 
+static std::uint32_t x_form(unsigned rt, unsigned ra, unsigned rb, unsigned xo) {
+    return (31u << 26) | (rt << 21) | (ra << 16) | (rb << 11) | (xo << 1);
+}
+
 int main() {
-    // addi r3, r0, 1
-    const auto addi = nr360::decode_ppc(0x38600001u);
+    const auto addi = nr360::decode_ppc(0x38600001u); // addi r3,r0,1
     assert(addi.op == nr360::Op::AddImmediate);
     assert(addi.rt == 3 && addi.ra == 0 && addi.immediate == 1);
 
-    // ori r4, r3, 0x1234
     const auto ori = nr360::decode_ppc(0x60641234u);
     assert(ori.op == nr360::Op::OrImmediate);
     assert(ori.rt == 3 && ori.ra == 4 && static_cast<std::uint16_t>(ori.immediate) == 0x1234);
+
+    const auto lwz = nr360::decode_ppc((32u << 26) | (7u << 21) | (4u << 16) | 0xfffcu);
+    assert(lwz.op == nr360::Op::LoadWordZero && lwz.rt == 7 && lwz.ra == 4 && lwz.immediate == -4);
+
+    const auto stw = nr360::decode_ppc((36u << 26) | (7u << 21) | (4u << 16) | 8u);
+    assert(stw.op == nr360::Op::StoreWord && stw.immediate == 8);
+
+    const auto add = nr360::decode_ppc(x_form(3, 4, 5, 266));
+    assert(add.op == nr360::Op::Add && add.rt == 3 && add.ra == 4 && add.rb == 5);
+
+    const auto subf = nr360::decode_ppc(x_form(6, 7, 8, 40));
+    assert(subf.op == nr360::Op::SubtractFrom);
 
     const auto unsupported = nr360::decode_ppc(0xffffffffu);
     assert(unsupported.op == nr360::Op::Unsupported);
