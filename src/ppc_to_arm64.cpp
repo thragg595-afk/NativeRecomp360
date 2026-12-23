@@ -452,8 +452,6 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::SubtractFrom:
     case Op::MultiplyLowWord: {
-        if (i.op == Op::MultiplyLowWord && i.overflow)
-            throw std::runtime_error("OE form of mullw is not yet lowered");
         if (i.record)
             throw std::runtime_error("record-form PowerPC instruction requires CR update");
         load_gpr(out, i.ra, 9);
@@ -470,6 +468,16 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
                 out.lsrv_w(12, 12, 14);
                 write_xer_overflow_from_flag(out, 12);
             }
+        } else if (i.overflow) {
+            // mullwo computes a signed 64-bit product. Overflow is present
+            // exactly when the full product differs from sign-extending its
+            // low 32-bit result.
+            out.smull_x(11, 9, 10);
+            out.sxtw_x(12, 11);
+            out.cmp_x(11, 12);
+            out.cset_w(13, 1); // NE: discarded high bits are not sign extension
+            store_gpr(out, i.rt, 11);
+            write_xer_overflow_from_flag(out, 13);
         } else {
             out.mul_w(11, 9, 10);
             store_gpr(out, i.rt, 11);
