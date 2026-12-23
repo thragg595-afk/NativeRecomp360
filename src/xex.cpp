@@ -143,7 +143,7 @@ XexImportResolutionResult resolve_xex2_imports(
             } else {
                 // Function import: replace the first two instructions of
                 // the 16-byte PPC thunk with lis r11,hi16 / ori r11,r11,lo16.
-                if (offset > image.image.size() || image.image.size() - offset < 8u)
+                if (offset > image.image.size() || image.image.size() - offset < 16u)
                     throw std::runtime_error("XEX function thunk exceeds the loaded image");
                 const auto high = static_cast<std::uint16_t>(*address >> 16);
                 const auto low = static_cast<std::uint16_t>(*address);
