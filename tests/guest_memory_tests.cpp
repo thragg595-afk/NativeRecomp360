@@ -42,6 +42,14 @@ int main() {
     catch (const std::invalid_argument&) { rejected = true; }
     assert(rejected);
 
+    GuestMemory xbox_ram = GuestMemory::create_xbox360(16ull * 1024ull * 1024ull);
+    assert(xbox_ram.size() == 16ull * 1024ull * 1024ull);
+
+    rejected = false;
+    try { (void)GuestMemory::create_xbox360(GuestMemory::xbox360_ram_capacity + 1); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    assert(rejected);
+
     GuestMemory empty(0);
     assert(empty.size() == 0);
     return 0;
