@@ -12,6 +12,7 @@ add_library(recomp_core
     src/jit_memory.cpp
     src/arm64_emitter.cpp
     src/arm64_encoder.cpp
+    src/ppc_to_arm64.cpp
     src/xex.cpp
     src/xdvdfs.cpp
 )
@@ -37,6 +38,11 @@ add_executable(arm64_encoder_tests tests/arm64_encoder_tests.cpp)
 target_link_libraries(arm64_encoder_tests PRIVATE recomp_core)
 target_compile_options(arm64_encoder_tests PRIVATE -UNDEBUG)
 add_test(NAME arm64_encoder_tests COMMAND arm64_encoder_tests)
+
+add_executable(ppc_to_arm64_tests tests/ppc_to_arm64_tests.cpp)
+target_link_libraries(ppc_to_arm64_tests PRIVATE recomp_core)
+target_compile_options(ppc_to_arm64_tests PRIVATE -UNDEBUG)
+add_test(NAME ppc_to_arm64_tests COMMAND ppc_to_arm64_tests)
 
 add_executable(backend_tests tests/backend_tests.cpp)
 target_link_libraries(backend_tests PRIVATE recomp_core)
