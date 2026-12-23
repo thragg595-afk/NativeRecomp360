@@ -24,6 +24,11 @@ int main() {
         ((20u << 26) | (3u << 21) | (4u << 16) | (8u << 11) | (28u << 6) | (3u << 1)) | 1u);
     assert(insert_record.op == nr360::Op::RotateLeftWordImmediateInsert && insert_record.record);
 
+    const auto rotate_register = nr360::decode_ppc((23u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (28u << 6) | (3u << 1));
+    assert(rotate_register.op == nr360::Op::RotateLeftWordRegisterMask);
+    assert(rotate_register.rt == 3 && rotate_register.ra == 4 && rotate_register.rb == 5);
+    assert(rotate_register.mask_begin == 28 && rotate_register.mask_end == 3);
+
     const auto rotate = nr360::decode_ppc(m_form(3, 4, 8, 0, 23));
     assert(rotate.op == nr360::Op::RotateLeftWordImmediateMask);
     assert(rotate.rt == 3 && rotate.ra == 4 && rotate.shift == 8);
