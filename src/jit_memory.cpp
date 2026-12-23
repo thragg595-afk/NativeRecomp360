@@ -87,6 +87,7 @@ JitMemory& JitMemory::operator=(JitMemory&& other) noexcept {
 }
 
 void JitMemory::write(std::size_t offset, const std::vector<std::uint8_t>& code) {
+    if (!memory_) throw std::logic_error("JIT memory is not allocated");
     if (sealed_) throw std::logic_error("JIT memory is already sealed");
     if (offset > capacity_ || code.size() > capacity_ - offset)
         throw std::out_of_range("JIT code exceeds allocated capacity");
@@ -110,6 +111,7 @@ void JitMemory::write(std::size_t offset, const std::vector<std::uint8_t>& code)
 }
 
 void JitMemory::seal() {
+    if (!memory_) throw std::logic_error("JIT memory is not allocated");
     if (sealed_) return;
 #if defined(__APPLE__) && defined(MAP_JIT) && TARGET_OS_IPHONE
     // The iOS callback API restores executable protection after each write.
