@@ -82,13 +82,13 @@ int main() {
     assert(word_at(immediate_families, 9) == 0xb900166bu); // mulli destination r5
     assert(word_at(immediate_families, 10) == 0xb9402269u); // oris source r8
     assert(word_at(immediate_families, 13) == 0x2a0a012bu); // oris
-    assert(word_at(immediate_families, 14) == 0xb900126bu); // oris destination r7
+    assert(word_at(immediate_families, 14) == 0xb9001e6bu); // oris destination r7
     assert(word_at(immediate_families, 15) == 0xb9402a69u); // xori source r10
     assert(word_at(immediate_families, 18) == 0x4a0a012bu); // xori
     assert(word_at(immediate_families, 19) == 0xb900266bu); // xori destination r9
     assert(word_at(immediate_families, 20) == 0xb9403269u); // xoris source r12
     assert(word_at(immediate_families, 23) == 0x4a0a012bu); // xoris
-    assert(word_at(immediate_families, 24) == 0xb9002a6bu); // xoris destination r11
+    assert(word_at(immediate_families, 24) == 0xb9002e6bu); // xoris destination r11
 
     bool unsupported = false;
     try {
