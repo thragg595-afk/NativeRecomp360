@@ -50,8 +50,8 @@ std::string emit_arm64(const Instruction& i) {
     case Op::RotateLeftWordImmediateInsert: {
         load_gpr(out, i.rt, "w9");
         load_gpr(out, i.ra, "w10");
-        if (i.shift == 0) out << "    mov w13, w9\\n";
-        else out << "    ror w13, w9, #" << (32u - i.shift) << "\\n";
+        if (i.shift == 0) out << "    mov w13, w9\n";
+        else out << "    ror w13, w9, #" << (32u - i.shift) << "\n";
         const std::uint32_t mask = [&]() {
             std::uint32_t value = 0;
             for (unsigned bit = 0; bit < 32; ++bit) {
@@ -62,10 +62,10 @@ std::string emit_arm64(const Instruction& i) {
             }
             return value;
         }();
-        out << "    ldr w12, =" << mask << "\\n"
-            << "    and w13, w13, w12\\n"
-            << "    bic w10, w10, w12\\n"
-            << "    orr w11, w10, w13\\n";
+        out << "    ldr w12, =" << mask << "\n"
+            << "    and w13, w13, w12\n"
+            << "    bic w10, w10, w12\n"
+            << "    orr w11, w10, w13\n";
         store_gpr(out, i.ra, "w11");
         break;
     }
