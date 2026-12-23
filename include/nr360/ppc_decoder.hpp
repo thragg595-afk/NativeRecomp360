@@ -8,6 +8,7 @@ namespace nr360 {
 enum class Op {
     AddImmediate,
     AddImmediateShifted,
+    MultiplyImmediate,
     OrImmediate,
     OrImmediateShifted,
     XorImmediate,
@@ -16,9 +17,12 @@ enum class Op {
     StoreWord,
     Add,
     SubtractFrom,
+    MultiplyLowWord,
+    Negate,
     OrRegister,
     XorRegister,
     AndRegister,
+    NorRegister,
     Branch,
     Unsupported
 };
