@@ -85,6 +85,38 @@ int main() {
         "    clz w11, w9\n"
         "    str w11, [x19, #84]\n");
 
+
+    Instruction cmpwi{};
+    cmpwi.op = Op::CompareImmediate;
+    cmpwi.ra = 6; cmpwi.crfd = 2; cmpwi.immediate = -5;
+    assert(emit_arm64(cmpwi) ==
+        "    ldr w9, [x19, #24]\n"
+        "    mov w10, #-5\n"
+        "    cmp w9, w10\n"
+        "    cset w11, lt\n"
+        "    cset w14, gt\n"
+        "    cset w15, eq\n"
+        "    lsl w11, w11, #3\n"
+        "    lsl w14, w14, #2\n"
+        "    lsl w15, w15, #1\n"
+        "    orr w11, w11, w14\n"
+        "    orr w11, w11, w15\n"
+        "    ldr w13, [x21]\n"
+        "    ubfx w13, w13, #31, #1\n"
+        "    orr w11, w11, w13\n"
+        "    ldr w12, [x20]\n"
+        "    bfi w12, w11, #20, #4\n"
+        "    str w12, [x20]\n");
+
+    Instruction cmplwi{};
+    cmplwi.op = Op::CompareLogicalImmediate;
+    cmplwi.ra = 3; cmplwi.crfd = 0; cmplwi.immediate = -1;
+    const auto unsigned_compare = emit_arm64(cmplwi);
+    assert(unsigned_compare.find("mov w10, #65535\n") != std::string::npos);
+    assert(unsigned_compare.find("cset w11, lo\n") != std::string::npos);
+    assert(unsigned_compare.find("cset w14, hi\n") != std::string::npos);
+    assert(unsigned_compare.find("bfi w12, w11, #28, #4\n") != std::string::npos);
+
     Instruction nor{};
     nor.op = Op::NorRegister;
     nor.rt = 2; nor.ra = 3; nor.rb = 4;
