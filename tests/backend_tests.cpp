@@ -173,13 +173,14 @@ int main() {
     assert(conditional_block.find("cbnz w10, .Lnr360_bc_skip_0\\n") != std::string::npos);
     assert(conditional_block.find("b .Lnr360_guest_00002008\\n") != std::string::npos);
 
-    bool external_branch_rejected = false;
-    try {
-        (void)emit_arm64_block({branch}, 0x3000);
-    } catch (const std::out_of_range&) {
-        external_branch_rejected = true;
-    }
-    assert(external_branch_rejected);
+    const auto external_branch = emit_arm64_block({branch}, 0x3000);
+    assert(external_branch.find(".globl nr360_guest_00003008\\n") != std::string::npos);
+    assert(external_branch.find("b nr360_guest_00003008\\n") != std::string::npos);
+
+    bc.branch_target = 0x40;
+    const auto external_bc = emit_arm64_block({bc}, 0x4000);
+    assert(external_bc.find(".globl nr360_guest_00004040\\n") != std::string::npos);
+    assert(external_bc.find("b nr360_guest_00004040\\n") != std::string::npos);
 
     std::vector<std::uint8_t> xex(32, 0);
     xex[0] = 'X'; xex[1] = 'E'; xex[2] = 'X'; xex[3] = '2';
