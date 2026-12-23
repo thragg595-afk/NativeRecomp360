@@ -154,6 +154,13 @@ int main() {
     assert(cmpli.crfd == 3 && cmpli.ra == 9);
     assert(static_cast<std::uint16_t>(cmpli.immediate) == 0xfffeu);
 
+    const auto mfcr = nr360::decode_ppc(x_form(3, 0, 0, 19));
+    const auto mtcrf_word = (31u << 26) | (4u << 21) | (0x81u << 12) | (144u << 1);
+    const auto mtcrf = nr360::decode_ppc(mtcrf_word);
+    assert(mfcr.op == nr360::Op::MoveFromConditionRegister && mfcr.rt == 3);
+    assert(mtcrf.op == nr360::Op::MoveToConditionRegister &&
+           mtcrf.rt == 4 && mtcrf.cr_mask == 0x81);
+
     const auto cmpw = nr360::decode_ppc(x_form(3, 4, 5, 0));
     const auto cmplw = nr360::decode_ppc(x_form(6, 7, 8, 32));
     assert(cmpw.op == nr360::Op::CompareRegister && cmpw.crfd == 0 &&
