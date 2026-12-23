@@ -38,7 +38,7 @@ int main() {
     state.gpr[16] = 0xaaaaaaaau;
     state.gpr[17] = 0x1234abcdu;
     state.gpr[19] = 0x12345680u;
-    state.gpr[22] = 0x00001000u;
+    state.gpr[21] = 0x00001000u;
     nr360::Interpreter interpreter(memory);
     for (unsigned i = 0; i < sizeof(program) / sizeof(program[0]); ++i)
         interpreter.step(state);
@@ -59,7 +59,7 @@ int main() {
     assert(state.gpr[16] == 0x2aaaaaa1);
     assert(state.gpr[18] == 0xffffabcdu);
     assert(state.gpr[20] == 0xffffff80u);
-    assert(state.gpr[21] == 19u);
+    assert(state.gpr[22] == 19u);
     assert(state.pc == sizeof(program));
 
     std::vector<std::uint8_t> compare_memory(12);
