@@ -8,6 +8,7 @@
 #include <iostream>
 #include <iterator>
 #include <string>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -52,7 +53,7 @@ int main(int argc, char** argv) {
         for (int n = 1; n < argc; ++n) {
             char* end = nullptr;
             const auto value = std::strtoul(argv[n], &end, 16);
-            if (end == argv[n] || *end != '\\0' || value > 0xfffffffful) {
+            if (end == argv[n] || *end != '\0' || value > 0xfffffffful) {
                 std::cerr << "Invalid 32-bit hex word: " << argv[n] << '\n';
                 return 2;
             }
