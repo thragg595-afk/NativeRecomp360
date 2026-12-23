@@ -31,8 +31,11 @@ extern "C" std::uint32_t jit_memory_access(
         case JitMemoryOperation::LoadHalfwordAlgebraic:
             if (target_register >= state->gpr.size())
                 throw std::out_of_range("JIT load target register is invalid");
-            state->gpr[target_register] = static_cast<std::uint32_t>(
-                static_cast<std::int32_t>(static_cast<std::int16_t>(memory->read16(address))));
+            {
+                const auto halfword = static_cast<std::uint32_t>(memory->read16(address));
+                state->gpr[target_register] =
+                    (halfword & 0x8000u) != 0 ? (halfword | 0xffff0000u) : halfword;
+            }
             break;
         case JitMemoryOperation::LoadWordZero:
             if (target_register >= state->gpr.size())
