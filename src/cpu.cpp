@@ -1,0 +1,89 @@
+#include "nr360/cpu.hpp"
+
+#include <stdexcept>
+
+namespace nr360 {
+namespace {
+
+std::uint32_t load_be32(const std::vector<std::uint8_t>& mem, std::uint32_t address) {
+    if ((address & 3u) != 0 || address > mem.size() || mem.size() - address < 4)
+        throw std::out_of_range("PowerPC lwz address is unaligned or outside guest memory");
+    return (std::uint32_t(mem[address]) << 24) |
+           (std::uint32_t(mem[address + 1]) << 16) |
+           (std::uint32_t(mem[address + 2]) << 8) |
+            std::uint32_t(mem[address + 3]);
+}
+
+void store_be32(std::vector<std::uint8_t>& mem, std::uint32_t address, std::uint32_t value) {
+    if ((address & 3u) != 0 || address > mem.size() || mem.size() - address < 4)
+        throw std::out_of_range("PowerPC stw address is unaligned or outside guest memory");
+    mem[address] = static_cast<std::uint8_t>(value >> 24);
+    mem[address + 1] = static_cast<std::uint8_t>(value >> 16);
+    mem[address + 2] = static_cast<std::uint8_t>(value >> 8);
+    mem[address + 3] = static_cast<std::uint8_t>(value);
+}
+
+std::uint32_t base_register(const CpuState& s, std::uint8_t ra) {
+    return ra == 0 ? 0u : s.gpr[ra];
+}
+
+} // namespace
+
+void Interpreter::step(CpuState& state) const {
+    const auto instruction = decode_ppc(load_be32(memory_, state.pc));
+    const std::uint32_t current_pc = state.pc;
+    state.pc += 4;
+
+    switch (instruction.op) {
+    case Op::AddImmediate:
+        state.gpr[instruction.rt] = base_register(state, instruction.ra) +
+                                    static_cast<std::int32_t>(instruction.immediate);
+        break;
+    case Op::AddImmediateShifted:
+        state.gpr[instruction.rt] = base_register(state, instruction.ra) +
+                                    (static_cast<std::uint32_t>(static_cast<std::int32_t>(instruction.immediate)) << 16);
+        break;
+    case Op::OrImmediate:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] |
+                                   static_cast<std::uint16_t>(instruction.immediate);
+        break;
+    case Op::LoadWordZero: {
+        const auto address = base_register(state, instruction.ra) +
+                             static_cast<std::int32_t>(instruction.immediate);
+        state.gpr[instruction.rt] = load_be32(memory_, address);
+        break;
+    }
+    case Op::StoreWord: {
+        const auto address = base_register(state, instruction.ra) +
+                             static_cast<std::int32_t>(instruction.immediate);
+        store_be32(memory_, address, state.gpr[instruction.rt]);
+        break;
+    }
+    case Op::Add:
+        state.gpr[instruction.rt] = state.gpr[instruction.ra] + state.gpr[instruction.rb];
+        break;
+    case Op::SubtractFrom:
+        state.gpr[instruction.rt] = state.gpr[instruction.rb] - state.gpr[instruction.ra];
+        break;
+    case Op::OrRegister:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb];
+        break;
+    case Op::XorRegister:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] ^ state.gpr[instruction.rb];
+        break;
+    case Op::AndRegister:
+        state.gpr[instruction.ra] = state.gpr[instruction.rt] & state.gpr[instruction.rb];
+        break;
+    case Op::Branch:
+        if (instruction.link) state.lr = current_pc + 4;
+        state.pc = instruction.absolute
+            ? instruction.branch_target
+            : current_pc + instruction.branch_target;
+        break;
+    case Op::Unsupported:
+        throw std::runtime_error("Unsupported PowerPC instruction at guest PC " +
+                                 std::to_string(current_pc));
+    }
+}
+
+} // namespace nr360
