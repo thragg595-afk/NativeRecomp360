@@ -249,7 +249,7 @@ int main() {
     const auto xer_extended_add_oe = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (202u << 1) | (1u << 10), // addzeo r3,r4
         (31u << 26) | (5u << 21) | (6u << 16) | (234u << 1) | (1u << 10) | 1u // addmeo. r5,r6
-    }, 0x3fad);
+    }, 0x3fb0);
     assert(xer_extended_add_oe.size() > 2u * 25u * 4u);
 
     // Register carry arithmetic: addc, adde., subfc and subfe update CA.
@@ -272,7 +272,7 @@ int main() {
     const auto xer_register_carry_oe = compiler.compile_block({
         (31u << 26) | (3u << 21) | (4u << 16) | (5u << 11) | (10u << 1) | (1u << 10), // addco
         (31u << 26) | (6u << 21) | (7u << 16) | (8u << 11) | (8u << 1) | (1u << 10) | 1u // subfco.
-    }, 0x3fba);
+    }, 0x3fbc);
     assert(xer_register_carry_oe.size() > 2u * 25u * 4u);
 
     // addo updates XER[OV] and sticky XER[SO] in the native translation.
