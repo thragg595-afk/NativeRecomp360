@@ -35,14 +35,14 @@ std::string emit_arm64(const Instruction& i) {
     case Op::AddImmediate:
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
-        out << "    mov w10, " << i.immediate << "\n"
+        out << "    mov w10, #" << i.immediate << "\n"
             << "    add w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
         break;
     case Op::AddImmediateShifted:
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
-        out << "    mov w10, " << i.immediate << "\n"
+        out << "    mov w10, #" << i.immediate << "\n"
             << "    lsl w10, w10, #16\n"
             << "    add w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
@@ -50,7 +50,7 @@ std::string emit_arm64(const Instruction& i) {
     case Op::MultiplyImmediate:
         if (i.ra == 0) out << "    mov w9, wzr\n";
         else load_gpr(out, i.ra, "w9");
-        out << "    mov w10, " << i.immediate << "\n"
+        out << "    mov w10, #" << i.immediate << "\n"
             << "    mul w11, w9, w10\n";
         store_gpr(out, i.rt, "w11");
         break;
