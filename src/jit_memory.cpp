@@ -7,7 +7,7 @@
 #if defined(__unix__) || defined(__APPLE__)
 #include <sys/mman.h>
 #include <unistd.h>
-#if defined(__APPLE__)
+#if defined(__APPLE__) && defined(MAP_JIT)
 #include <pthread.h>
 #endif
 #else
@@ -61,12 +61,12 @@ void JitMemory::write(std::size_t offset, const std::vector<std::uint8_t>& code)
     if (sealed_) throw std::logic_error("JIT memory is already sealed");
     if (offset > capacity_ || code.size() > capacity_ - offset)
         throw std::out_of_range("JIT code exceeds allocated capacity");
-#if defined(__APPLE__)
+#if defined(__APPLE__) && defined(MAP_JIT)
     // MAP_JIT regions use the per-thread write-protection switch on Apple platforms.
     pthread_jit_write_protect_np(0);
 #endif
     std::memcpy(static_cast<std::uint8_t*>(memory_) + offset, code.data(), code.size());
-#if defined(__APPLE__)
+#if defined(__APPLE__) && defined(MAP_JIT)
     pthread_jit_write_protect_np(1);
 #endif
 }
