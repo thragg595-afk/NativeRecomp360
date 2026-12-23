@@ -19,12 +19,17 @@ int main() {
     const auto insert = nr360::decode_ppc((20u << 26) | (3u << 21) | (4u << 16) | (8u << 11) | (28u << 6) | (3u << 1));
     assert(insert.op == nr360::Op::RotateLeftWordImmediateInsert);
     assert(insert.rt == 3 && insert.ra == 4 && insert.shift == 8);
-    assert(insert.mask_begin == 28 && insert.mask_end == 3);
+    assert(insert.mask_begin == 28 && insert.mask_end == 3 && !insert.record);
+    const auto insert_record = nr360::decode_ppc(
+        ((20u << 26) | (3u << 21) | (4u << 16) | (8u << 11) | (28u << 6) | (3u << 1)) | 1u);
+    assert(insert_record.op == nr360::Op::RotateLeftWordImmediateInsert && insert_record.record);
 
     const auto rotate = nr360::decode_ppc(m_form(3, 4, 8, 0, 23));
     assert(rotate.op == nr360::Op::RotateLeftWordImmediateMask);
     assert(rotate.rt == 3 && rotate.ra == 4 && rotate.shift == 8);
-    assert(rotate.mask_begin == 0 && rotate.mask_end == 23);
+    assert(rotate.mask_begin == 0 && rotate.mask_end == 23 && !rotate.record);
+    const auto rotate_record = nr360::decode_ppc(m_form(3, 4, 8, 0, 23) | 1u);
+    assert(rotate_record.op == nr360::Op::RotateLeftWordImmediateMask && rotate_record.record);
 
     const auto subfic = nr360::decode_ppc((8u << 26) | (3u << 21) | (4u << 16) | 0xfffeu);
     assert(subfic.op == nr360::Op::SubtractFromImmediateCarry && subfic.rt == 3 && subfic.ra == 4 && subfic.immediate == -2);
