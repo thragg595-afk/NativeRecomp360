@@ -18,6 +18,15 @@ void store_gpr(std::ostringstream& out, unsigned reg, const char* source) {
     check_reg(reg);
     out << "    str " << source << ", [x19, #" << (reg * 4) << "]\n";
 }
+
+void emit_immediate(std::ostringstream& out, const Instruction& i, const char* mnemonic,
+                    bool shifted) {
+    load_gpr(out, i.rt, "w9");
+    out << "    mov w10, #" << static_cast<std::uint16_t>(i.immediate) << "\n";
+    if (shifted) out << "    lsl w10, w10, #16\n";
+    out << "    " << mnemonic << " w11, w9, w10\n";
+    store_gpr(out, i.ra, "w11");
+}
 }
 
 std::string emit_arm64(const Instruction& i) {
@@ -41,10 +50,16 @@ std::string emit_arm64(const Instruction& i) {
         store_gpr(out, i.rt, "w11");
         break;
     case Op::OrImmediate:
-        load_gpr(out, i.rt, "w9");
-        out << "    mov w10, #" << static_cast<std::uint16_t>(i.immediate) << "\n"
-            << "    orr w11, w9, w10\n";
-        store_gpr(out, i.ra, "w11");
+        emit_immediate(out, i, "orr", false);
+        break;
+    case Op::OrImmediateShifted:
+        emit_immediate(out, i, "orr", true);
+        break;
+    case Op::XorImmediate:
+        emit_immediate(out, i, "eor", false);
+        break;
+    case Op::XorImmediateShifted:
+        emit_immediate(out, i, "eor", true);
         break;
     case Op::Add:
         load_gpr(out, i.ra, "w9");
