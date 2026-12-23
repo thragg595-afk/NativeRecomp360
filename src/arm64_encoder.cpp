@@ -26,6 +26,17 @@ void Arm64Encoder::emit(std::uint32_t instruction) {
     bytes_.push_back(static_cast<std::uint8_t>(instruction >> 24));
 }
 
+void Arm64Encoder::replace(std::size_t instruction_index, std::uint32_t instruction) {
+    if (instruction_index >= words_.size())
+        throw std::out_of_range("AArch64 instruction index out of range");
+    words_[instruction_index] = instruction;
+    const std::size_t byte_index = instruction_index * 4;
+    bytes_[byte_index] = static_cast<std::uint8_t>(instruction);
+    bytes_[byte_index + 1] = static_cast<std::uint8_t>(instruction >> 8);
+    bytes_[byte_index + 2] = static_cast<std::uint8_t>(instruction >> 16);
+    bytes_[byte_index + 3] = static_cast<std::uint8_t>(instruction >> 24);
+}
+
 void Arm64Encoder::add_w(unsigned rd, unsigned rn, unsigned rm) {
     check_register(rd); check_register(rn); check_register(rm);
     emit(0x0b000000u | (rm << 16) | (rn << 5) | rd);
@@ -88,6 +99,27 @@ void Arm64Encoder::b_cond(std::int32_t byte_offset, unsigned condition) {
     check_branch_offset(byte_offset, 19);
     const auto imm19 = static_cast<std::uint32_t>(byte_offset / 4) & 0x7ffffu;
     emit(0x54000000u | (imm19 << 5) | condition);
+}
+
+void Arm64Encoder::patch_b(std::size_t instruction_index, std::int32_t byte_offset) {
+    if (instruction_index >= words_.size())
+        throw std::out_of_range("AArch64 instruction index out of range");
+    if ((words_[instruction_index] & 0xfc000000u) != 0x14000000u)
+        throw std::invalid_argument("instruction is not an unconditional B branch");
+    check_branch_offset(byte_offset, 26);
+    const auto imm26 = static_cast<std::uint32_t>(byte_offset / 4) & 0x03ffffffu;
+    replace(instruction_index, 0x14000000u | imm26);
+}
+
+void Arm64Encoder::patch_b_cond(std::size_t instruction_index, std::int32_t byte_offset) {
+    if (instruction_index >= words_.size())
+        throw std::out_of_range("AArch64 instruction index out of range");
+    const auto original = words_[instruction_index];
+    if ((original & 0xff000010u) != 0x54000000u)
+        throw std::invalid_argument("instruction is not a conditional B.cond branch");
+    check_branch_offset(byte_offset, 19);
+    const auto imm19 = static_cast<std::uint32_t>(byte_offset / 4) & 0x7ffffu;
+    replace(instruction_index, (original & 0xff00001fu) | (imm19 << 5));
 }
 
 void Arm64Encoder::ret() {
