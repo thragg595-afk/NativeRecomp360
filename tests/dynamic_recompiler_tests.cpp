@@ -21,5 +21,46 @@ int main() {
     assert(rejected);
     assert(recompiler.cached_blocks() == 0);
 #endif
+
+#if defined(__aarch64__) || defined(_M_ARM64)
+    nr360::GuestMemory memory(64, 0x1000u);
+    memory.write8(0x1010u, 0xabu);
+    memory.write16(0x1012u, 0xcdefu);
+    memory.write16(0x1014u, 0x8001u);
+    memory.write32(0x1018u, 0x1234abcdu);
+
+    nr360::CpuState memory_state{};
+    const std::vector<std::uint32_t> memory_program{
+        (14u << 26) | (3u << 21) | 0x1010u, // addi r3,0,0x1010
+        (34u << 26) | (4u << 21) | (3u << 16), // lbz r4,0(r3)
+        (40u << 26) | (5u << 21) | (3u << 16) | 2u, // lhz r5,2(r3)
+        (42u << 26) | (6u << 21) | (3u << 16) | 4u, // lha r6,4(r3)
+        (32u << 26) | (7u << 21) | (3u << 16) | 8u, // lwz r7,8(r3)
+        (38u << 26) | (4u << 21) | (3u << 16) | 16u, // stb r4,16(r3)
+        (44u << 26) | (5u << 21) | (3u << 16) | 18u, // sth r5,18(r3)
+        (36u << 26) | (7u << 21) | (3u << 16) | 20u // stw r7,20(r3)
+    };
+    recompiler.execute_block(memory_state, memory, 0x2000u, memory_program);
+    assert(memory_state.gpr[4] == 0xabu);
+    assert(memory_state.gpr[5] == 0xcdefu);
+    assert(memory_state.gpr[6] == 0xffff8001u);
+    assert(memory_state.gpr[7] == 0x1234abcdu);
+    assert(memory.read8(0x1020u) == 0xabu);
+    assert(memory.read16(0x1022u) == 0xcdefu);
+    assert(memory.read32(0x1024u) == 0x1234abcdu);
+    assert(memory_state.pc == 0x2020u);
+
+    bool jit_memory_fault = false;
+    try {
+        recompiler.execute_block(memory_state, memory, 0x3000u, {
+            (32u << 26) | (8u << 21) | (3u << 16) | 64u // lwz r8,64(r3)
+        });
+    } catch (const std::out_of_range&) {
+        jit_memory_fault = true;
+    }
+    assert(jit_memory_fault);
+    assert(memory_state.pc == 0x3000u);
+#endif
+
     return 0;
 }
