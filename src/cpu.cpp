@@ -117,6 +117,9 @@ void Interpreter::step(CpuState& state) const {
         state.gpr[instruction.ra] = static_cast<std::uint32_t>(
             static_cast<std::int32_t>(static_cast<std::int8_t>(state.gpr[instruction.rt] & 0xffu)));
         break;
+    case Op::CountLeadingZerosWord:
+        state.gpr[instruction.rt] = static_cast<std::uint32_t>(std::countl_zero(state.gpr[instruction.ra]));
+        break;
     case Op::OrRegister:
         state.gpr[instruction.ra] = state.gpr[instruction.rt] | state.gpr[instruction.rb];
         break;
