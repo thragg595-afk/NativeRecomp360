@@ -3,6 +3,10 @@
 #include <cassert>
 #include <cstdint>
 
+static std::uint32_t m_form(unsigned rs, unsigned ra, unsigned sh, unsigned mb, unsigned me) {
+    return (21u << 26) | (rs << 21) | (ra << 16) | (sh << 11) | (mb << 6) | (me << 1);
+}
+
 static std::uint32_t x_form(unsigned rt, unsigned ra, unsigned rb, unsigned xo) {
     return (31u << 26) | (rt << 21) | (ra << 16) | (rb << 11) | (xo << 1);
 }
@@ -11,6 +15,11 @@ int main() {
     const auto addi = nr360::decode_ppc(0x38600001u);
     assert(addi.op == nr360::Op::AddImmediate);
     assert(addi.rt == 3 && addi.ra == 0 && addi.immediate == 1);
+
+    const auto rotate = nr360::decode_ppc(m_form(3, 4, 8, 0, 23));
+    assert(rotate.op == nr360::Op::RotateLeftWordImmediateMask);
+    assert(rotate.rt == 3 && rotate.ra == 4 && rotate.shift == 8);
+    assert(rotate.mask_begin == 0 && rotate.mask_end == 23);
 
     const auto mulli = nr360::decode_ppc((7u << 26) | (3u << 21) | (4u << 16) | 0xfffeu);
     assert(mulli.op == nr360::Op::MultiplyImmediate);
