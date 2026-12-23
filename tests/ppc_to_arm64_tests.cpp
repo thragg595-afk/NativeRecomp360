@@ -250,6 +250,30 @@ int main() {
            (0xb9000000u | ((offsetof(nr360::CpuState, lr) / 4u) << 10) | (20u << 5) | 9u));
     assert(word_at(linked_branch, 3) == 0x17fffffdu); // b to the block's own address
 
+    // Direct conditional branches lower CR/CTR predicates to AArch64
+    // conditional exits and preserve the guest CTR/LR state.
+    const auto bc_unconditional = compiler.compile_block({
+        (16u << 26) | (20u << 21) | 4u, // bc BO=20: ignore CR and CTR
+        0x38600001u
+    }, 0x4200);
+    assert(word_at(bc_unconditional, 0) == 0x14000001u);
+
+    const auto bc_cr = compiler.compile_block({
+        (16u << 26) | (12u << 21) | (2u << 16) | 4u, // bc if CR bit 2 is set
+        0x38600001u
+    }, 0x4240);
+    assert((word_at(bc_cr, bc_cr.size() / 4u - 2u) & 0xff000010u) == 0x54000000u);
+    assert((word_at(bc_cr, bc_cr.size() / 4u - 1u) & 0xfc000000u) == 0x14000000u);
+
+    const auto bc_ctr = compiler.compile_block({
+        (16u << 26) | (16u << 21) | 4u, // bdnz: decrement CTR and branch if nonzero
+        0x38600001u
+    }, 0x4280);
+    assert(word_at(bc_ctr, 0) ==
+           (0xb9400000u | ((offsetof(nr360::CpuState, ctr) / 4u) << 10) | (20u << 5) | 9u));
+    assert((word_at(bc_ctr, bc_ctr.size() / 4u - 2u) & 0xff000010u) == 0x54000000u);
+    assert((word_at(bc_ctr, bc_ctr.size() / 4u - 1u) & 0xfc000000u) == 0x14000000u);
+
     // PPC effective addresses are 32-bit and wrap at 0xffffffff.
     // The branch at 0xfffffffc targets the second instruction at address 0.
     const auto wrapped_branch = compiler.compile_block(
