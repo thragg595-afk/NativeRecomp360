@@ -19,11 +19,19 @@ add_executable(nr360 tools/nr360.cpp)
 target_link_libraries(nr360 PRIVATE recomp_core)
 
 enable_testing()
-add_executable(recomp_tests
-    tests/ppc_decoder_tests.cpp
-    tests/cpu_tests.cpp
-    tests/backend_tests.cpp
-    tests/xdvdfs_tests.cpp
-)
-target_link_libraries(recomp_tests PRIVATE recomp_core)
-add_test(NAME recomp_tests COMMAND recomp_tests)
+
+add_executable(ppc_decoder_tests tests/ppc_decoder_tests.cpp)
+target_link_libraries(ppc_decoder_tests PRIVATE recomp_core)
+add_test(NAME ppc_decoder_tests COMMAND ppc_decoder_tests)
+
+add_executable(cpu_tests tests/cpu_tests.cpp)
+target_link_libraries(cpu_tests PRIVATE recomp_core)
+add_test(NAME cpu_tests COMMAND cpu_tests)
+
+add_executable(backend_tests tests/backend_tests.cpp)
+target_link_libraries(backend_tests PRIVATE recomp_core)
+add_test(NAME backend_tests COMMAND backend_tests)
+
+add_executable(xdvdfs_tests tests/xdvdfs_tests.cpp)
+target_link_libraries(xdvdfs_tests PRIVATE recomp_core)
+add_test(NAME xdvdfs_tests COMMAND xdvdfs_tests)
