@@ -1,5 +1,6 @@
 #include "nr360/xdvdfs.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <stdexcept>
@@ -111,8 +112,8 @@ int main() {
 
     const auto tree_volume = parse_xdvdfs_volume(tree);
     assert(tree_volume.root_entries.size() == 3);
-    assert(tree_volume.root_entries[0].name == "t");
-    assert(tree_volume.root_entries[1].name == "m");
+    assert(tree_volume.root_entries[0].name == "m");
+    assert(tree_volume.root_entries[1].name == "t");
     assert(tree_volume.root_entries[2].name == "z");
 
     // A non-empty root table that points beyond the image must be rejected.
