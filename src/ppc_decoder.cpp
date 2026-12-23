@@ -135,6 +135,8 @@ Instruction decode_ppc(std::uint32_t word) {
         case 266: out.op = Op::Add; break;
         case 40: out.op = Op::SubtractFrom; break;
         case 235: out.op = Op::MultiplyLowWord; break;
+        case 24: out.op = Op::ShiftLeftWord; break; // slw
+        case 536: out.op = Op::ShiftRightWord; break; // srw
         case 104: out.op = Op::Negate; break;
         case 922: out.op = Op::ExtendSignHalfword; break;
         case 954: out.op = Op::ExtendSignByte; break;
@@ -153,7 +155,7 @@ Instruction decode_ppc(std::uint32_t word) {
             out.op == Op::BranchConditionalToCountRegister)
             out.link = (word & 1u) != 0;
         switch (out.op) {
-        case Op::Add: case Op::AddZeroExtended: case Op::AddMinusOneExtended: case Op::SubtractFrom: case Op::MultiplyLowWord: case Op::Negate:
+        case Op::Add: case Op::AddZeroExtended: case Op::AddMinusOneExtended: case Op::SubtractFrom: case Op::MultiplyLowWord: case Op::ShiftLeftWord: case Op::ShiftRightWord: case Op::Negate:
         case Op::ExtendSignHalfword: case Op::ExtendSignByte: case Op::CountLeadingZerosWord:
         case Op::OrRegister: case Op::XorRegister: case Op::AndRegister: case Op::NorRegister:
         case Op::EquivalenceRegister: case Op::NandRegister:
@@ -174,6 +176,8 @@ Instruction decode_ppc(std::uint32_t word) {
 std::string describe(const Instruction& i) {
     std::ostringstream s;
     switch (i.op) {
+    case Op::ShiftLeftWord: s << "slw r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
+    case Op::ShiftRightWord: s << "srw r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::CompareImmediate:
         s << "cmpwi cr" << unsigned(i.crfd) << ", r" << unsigned(i.ra) << ", " << i.immediate; break;
     case Op::CompareLogicalImmediate:
