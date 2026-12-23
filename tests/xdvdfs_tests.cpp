@@ -151,6 +151,34 @@ int main() {
     assert(recursive_entries[0].is_directory);
     assert(recursive_entries[1].path == "sub/test");
     assert(!recursive_entries[1].is_directory);
+    const std::size_t file_data = 35 * sector;
+    nested[file_data] = 'D';
+    nested[file_data + 1] = 'A';
+    nested[file_data + 2] = 'T';
+    nested[file_data + 3] = 'A';
+    const auto file_bytes = read_xdvdfs_file(nested, nested_volume, recursive_entries[1]);
+    assert(file_bytes.size() == 4);
+    assert(file_bytes[0] == 'D' && file_bytes[1] == 'A' &&
+           file_bytes[2] == 'T' && file_bytes[3] == 'A');
+
+    rejected = false;
+    try {
+        (void)read_xdvdfs_file(nested, nested_volume, recursive_entries[0]);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    assert(rejected); // directories are not regular file payloads
+
+    XdvdfsEntry out_of_bounds;
+    out_of_bounds.start_sector = 0xffffffffu;
+    out_of_bounds.size = 4;
+    rejected = false;
+    try {
+        (void)read_xdvdfs_file(nested, nested_volume, out_of_bounds);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    assert(rejected);
 
     // A non-empty root table that points beyond the image must be rejected.
     image[descriptor + 0x14] = 100;
