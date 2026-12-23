@@ -50,6 +50,18 @@ Instruction decode_ppc(std::uint32_t word) {
         }
         out.immediate = static_cast<std::int16_t>(word & 0xffff);
         break;
+    case 16: { // bc
+        out.op = Op::BranchConditional;
+        out.branch_options = static_cast<std::uint8_t>((word >> 21) & 0x1f);
+        out.condition_bit = static_cast<std::uint8_t>((word >> 16) & 0x1f);
+        std::int32_t displacement = static_cast<std::int32_t>(word & 0x0000fffcu);
+        if ((displacement & 0x00008000) != 0)
+            displacement |= static_cast<std::int32_t>(0xffff0000);
+        out.branch_target = static_cast<std::uint32_t>(displacement);
+        out.absolute = (word & 2u) != 0;
+        out.link = (word & 1u) != 0;
+        break;
+    }
     case 18: { // b
         out.op = Op::Branch;
         std::int32_t displacement = static_cast<std::int32_t>(word & 0x03fffffc);
@@ -117,6 +129,7 @@ std::string describe(const Instruction& i) {
     case Op::AndRegister: s << "and r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::NorRegister: s << "nor r" << unsigned(i.ra) << ", r" << unsigned(i.rt) << ", r" << unsigned(i.rb); break;
     case Op::Branch: s << "b " << i.branch_target << (i.absolute ? " (absolute)" : "") << (i.link ? " (link)" : ""); break;
+    case Op::BranchConditional: s << "bc " << unsigned(i.branch_options) << ", " << unsigned(i.condition_bit) << ", " << i.branch_target; break;
     case Op::Unsupported: s << "unsupported 0x" << std::hex << i.raw; break;
     }
     return s.str();
