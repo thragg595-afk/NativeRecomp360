@@ -12,7 +12,29 @@ int main() {
     Instruction add{};
     add.op = Op::Add;
     add.rt = 3; add.ra = 4; add.rb = 5;
-    assert(emit_arm64(add) == "    add w3, w4, w5\n");
+    assert(emit_arm64(add) ==
+        "    ldr w9, [x19, #16]\n"
+        "    ldr w10, [x19, #20]\n"
+        "    add w11, w9, w10\n"
+        "    str w11, [x19, #12]\n");
+
+    Instruction addi{};
+    addi.op = Op::AddImmediate;
+    addi.rt = 0; addi.ra = 0; addi.immediate = -1;
+    assert(emit_arm64(addi) ==
+        "    mov w9, wzr\n"
+        "    mov w10, #-1\n"
+        "    add w11, w9, w10\n"
+        "    str w11, [x19, #0]\n");
+
+    Instruction or_immediate{};
+    or_immediate.op = Op::OrImmediate;
+    or_immediate.rt = 2; or_immediate.ra = 3; or_immediate.immediate = 0x1234;
+    assert(emit_arm64(or_immediate) ==
+        "    ldr w9, [x19, #8]\n"
+        "    mov w10, #4660\n"
+        "    orr w11, w9, w10\n"
+        "    str w11, [x19, #12]\n");
 
     Instruction unsupported{};
     unsupported.op = Op::LoadWordZero;
