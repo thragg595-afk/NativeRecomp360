@@ -23,7 +23,8 @@ int main() {
         x_form(13, 10, 3, 124),
         0x3c601234u, 0x60635678u, m_form(3, 14, 8, 0, 23),
         m_form(3, 15, 4, 28, 3),
-        (20u << 26) | (3u << 21) | (16u << 16) | (4u << 11) | (28u << 6) | (3u << 1)
+        (20u << 26) | (3u << 21) | (16u << 16) | (4u << 11) | (28u << 6) | (3u << 1),
+        x_form(17, 18, 0, 922)
     };
     for (unsigned i = 0; i < sizeof(program) / sizeof(program[0]); ++i) {
         const auto w = program[i];
@@ -35,6 +36,7 @@ int main() {
 
     nr360::CpuState state{};
     state.gpr[16] = 0xaaaaaaaau;
+    state.gpr[17] = 0x1234abcdu;
     nr360::Interpreter interpreter(memory);
     for (unsigned i = 0; i < sizeof(program) / sizeof(program[0]); ++i)
         interpreter.step(state);
@@ -53,5 +55,6 @@ int main() {
     assert(state.gpr[14] == 0x34567800);
     assert(state.gpr[15] == 0x20000001);
     assert(state.gpr[16] == 0x2aaaaaa1);
+    assert(state.gpr[18] == 0xffffabcdu);
     assert(state.pc == sizeof(program) * 4);
 }
