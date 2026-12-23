@@ -2,6 +2,7 @@
 #include "nr360/xex.hpp"
 
 #include <cassert>
+#include <fstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -228,4 +229,17 @@ int main() {
     try { (void)parse_xex2_header(std::vector<std::uint8_t>(24, 0)); }
     catch (const std::runtime_error&) { bad_magic = true; }
     assert(bad_magic);
+
+    // Export representative emitter output so CI can assemble the real output
+    // with an AArch64 assembler, rather than checking strings alone.
+    std::ofstream assembly("arm64_backend_validation.s");
+    assert(assembly.good());
+    assembly << ".text\\n.global nr360_backend_validation\\nnr360_backend_validation:\\n";
+    std::vector<Instruction> validation_block{
+        addi, mulli, rotate, insert, cmpwi, cmplwi, nor,
+        lwz, stw, lbz, lhz, stb, sth, branch, bc
+    };
+    assembly << emit_arm64_block(validation_block, 0x8000);
+    assembly << "    ret\\n";
+    assert(assembly.good());
 }
