@@ -21,7 +21,8 @@ int main() {
         x_form(11, 10, 3, 235),
         x_form(12, 11, 0, 104),
         x_form(13, 10, 3, 124),
-        0x3c601234u, 0x60635678u, m_form(3, 14, 8, 0, 23)
+        0x3c601234u, 0x60635678u, m_form(3, 14, 8, 0, 23),
+        m_form(3, 15, 4, 28, 3)
     };
     for (unsigned i = 0; i < sizeof(program) / sizeof(program[0]); ++i) {
         const auto w = program[i];
@@ -48,5 +49,6 @@ int main() {
     assert(state.gpr[13] == 0xffffda18);
     assert(state.gpr[3] == 0x12345678);
     assert(state.gpr[14] == 0x34567800);
+    assert(state.gpr[15] == 0x20000001);
     assert(state.pc == sizeof(program) * 4);
 }
