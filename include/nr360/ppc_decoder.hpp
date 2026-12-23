@@ -10,6 +10,7 @@ enum class Op {
     AddImmediateShifted,
     MultiplyImmediate,
     RotateLeftWordImmediateMask,
+    RotateLeftWordImmediateInsert,
     OrImmediate,
     OrImmediateShifted,
     XorImmediate,
