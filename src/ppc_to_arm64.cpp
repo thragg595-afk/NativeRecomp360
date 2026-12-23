@@ -296,6 +296,31 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         out.clz_w(11, 9);
         store_gpr(out, i.ra, 11);
         return;
+    case Op::MoveFromConditionRegister:
+        load_cpu_field(out, offsetof(CpuState, cr), 9);
+        store_gpr(out, i.rt, 9);
+        return;
+    case Op::MoveToConditionRegister: {
+        if (i.cr_mask == 0) return;
+        load_gpr(out, i.rt, 9);
+        load_cpu_field(out, offsetof(CpuState, cr), 10);
+        // FXM bit 7 selects CR0, down to bit 0 selecting CR7.
+        for (unsigned field = 0; field < 8; ++field) {
+            if ((i.cr_mask & (1u << (7u - field))) == 0) continue;
+            const unsigned shift = (7u - field) * 4u;
+            const std::uint32_t field_mask = 0x0fu << shift;
+            emit_u32(out, 11, ~field_mask);
+            out.and_w(10, 10, 11);
+            emit_u32(out, 12, shift);
+            out.lsrv_w(13, 9, 12);
+            out.movz_w(14, 0x0f);
+            out.and_w(13, 13, 14);
+            out.lslv_w(13, 13, 12);
+            out.orr_w(10, 10, 13);
+        }
+        store_cpu_field(out, offsetof(CpuState, cr), 10);
+        return;
+    }
     case Op::MoveFromLinkRegister:
         load_cpu_field(out, offsetof(CpuState, lr), 9);
         store_gpr(out, i.rt, 9);
