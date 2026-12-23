@@ -66,6 +66,8 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::RotateLeftWordImmediateMask:
     case Op::RotateLeftWordImmediateInsert: {
+        if (i.record)
+            throw std::runtime_error("record-form PowerPC rotate requires CR0 update");
         load_gpr(out, i.rt, 9);
         // PPC rotate-left is ARM64 ROR by (32 - SH) modulo 32.
         const unsigned ror_amount = (32u - i.shift) & 31u;
