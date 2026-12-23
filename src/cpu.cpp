@@ -278,18 +278,29 @@ void Interpreter::step(CpuState& state) const {
     case Op::Branch:
         if (instruction.link) state.lr = current_pc + 4;
         state.pc = instruction.absolute ? instruction.branch_target : current_pc + instruction.branch_target; break;
-    case Op::BranchConditional: {
+    case Op::BranchConditional:
+    case Op::BranchConditionalToLinkRegister:
+    case Op::BranchConditionalToCountRegister: {
         const auto bo = instruction.branch_options;
+        const bool is_count_branch = instruction.op == Op::BranchConditionalToCountRegister;
+        if (is_count_branch && (bo & 0x04u) == 0)
+            throw std::runtime_error("bcctr requires BO[2] = 1; CTR cannot be decremented by bcctr");
+        const std::uint32_t indirect_target = instruction.op == Op::BranchConditionalToLinkRegister
+            ? state.lr : state.ctr;
         bool ctr_ok = true;
-        if ((bo & 0x04u) == 0) {
+        if (!is_count_branch && (bo & 0x04u) == 0) {
             --state.ctr;
             ctr_ok = ((state.ctr != 0) != ((bo & 0x02u) != 0));
         }
         const bool cr_bit = ((state.cr >> (31u - instruction.condition_bit)) & 1u) != 0;
         const bool cond_ok = ((bo & 0x10u) != 0) || (cr_bit == ((bo & 0x08u) != 0));
         if (instruction.link) state.lr = current_pc + 4;
-        if (ctr_ok && cond_ok)
-            state.pc = instruction.absolute ? instruction.branch_target : current_pc + instruction.branch_target;
+        if (ctr_ok && cond_ok) {
+            if (instruction.op == Op::BranchConditionalToLinkRegister || is_count_branch)
+                state.pc = indirect_target & ~3u;
+            else
+                state.pc = instruction.absolute ? instruction.branch_target : current_pc + instruction.branch_target;
+        }
         break;
     }
     case Op::Unsupported:
