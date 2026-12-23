@@ -48,6 +48,9 @@ std::vector<XexImportLibrary> parse_xex2_import_libraries(
     const auto string_size=be32(bytes,payload+4);
     const auto string_count=be32(bytes,payload+8);
     if (string_size>payload_size-12) throw std::runtime_error("XEX2 import string table exceeds payload");
+    // Every encoded name needs at least its terminating NUL byte.
+    if (string_count > string_size)
+        throw std::runtime_error("XEX2 import string count exceeds string-table capacity");
     std::vector<std::string> names;
     names.reserve(string_count);
     std::size_t cursor=payload+12;
