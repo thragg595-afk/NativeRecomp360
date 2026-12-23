@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -19,6 +20,10 @@ public:
     void str_w(unsigned rt, unsigned rn, unsigned byte_offset);
     void b(std::int32_t byte_offset);
     void b_cond(std::int32_t byte_offset, unsigned condition);
+    // Patch an already-emitted branch. byte_offset is relative to the branch
+    // instruction address, as required by the AArch64 B/B.cond encodings.
+    void patch_b(std::size_t instruction_index, std::int32_t byte_offset);
+    void patch_b_cond(std::size_t instruction_index, std::int32_t byte_offset);
     void ret();
 
     const std::vector<std::uint8_t>& bytes() const noexcept { return bytes_; }
@@ -26,6 +31,7 @@ public:
 
 private:
     void emit(std::uint32_t instruction);
+    void replace(std::size_t instruction_index, std::uint32_t instruction);
     static void check_register(unsigned reg);
     static void check_branch_offset(std::int32_t byte_offset, unsigned bits);
     std::vector<std::uint32_t> words_;
