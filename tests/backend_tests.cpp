@@ -182,6 +182,30 @@ int main() {
     assert(external_bc.find(".globl nr360_guest_00004040\\n") != std::string::npos);
     assert(external_bc.find("b nr360_guest_00004040\\n") != std::string::npos);
 
+    Instruction lbz{};
+    lbz.op = Op::LoadByteZero;
+    lbz.rt = 5; lbz.ra = 6; lbz.immediate = 3;
+    const auto lbz_asm = emit_arm64(lbz);
+    assert(lbz_asm.find("ldrb w11, [x22, w12, uxtw]") != std::string::npos);
+
+    Instruction lhz{};
+    lhz.op = Op::LoadHalfwordZero;
+    lhz.rt = 5; lhz.ra = 6; lhz.immediate = 2;
+    const auto lhz_asm = emit_arm64(lhz);
+    assert(lhz_asm.find("ldrh w11, [x22, w12, uxtw]") != std::string::npos);
+
+    Instruction stb{};
+    stb.op = Op::StoreByte;
+    stb.rt = 5; stb.ra = 6; stb.immediate = 1;
+    const auto stb_asm = emit_arm64(stb);
+    assert(stb_asm.find("strb w11, [x22, w12, uxtw]") != std::string::npos);
+
+    Instruction sth{};
+    sth.op = Op::StoreHalfword;
+    sth.rt = 5; sth.ra = 6; sth.immediate = 2;
+    const auto sth_asm = emit_arm64(sth);
+    assert(sth_asm.find("strh w11, [x22, w12, uxtw]") != std::string::npos);
+
     std::vector<std::uint8_t> xex(32, 0);
     xex[0] = 'X'; xex[1] = 'E'; xex[2] = 'X'; xex[3] = '2';
     xex[4] = 0x12; xex[7] = 0x34;
