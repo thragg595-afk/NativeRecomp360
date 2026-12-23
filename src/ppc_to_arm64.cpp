@@ -66,7 +66,6 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::RotateLeftWordImmediateMask:
     case Op::RotateLeftWordImmediateInsert:
-    case Op::RotateLeftWordRegisterMask:
     case Op::RotateLeftWordRegisterMask: {
         if (i.record)
             throw std::runtime_error("record-form PowerPC rotate requires CR0 update");
