@@ -216,8 +216,6 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     case Op::RotateLeftWordImmediateMask:
     case Op::RotateLeftWordImmediateInsert:
     case Op::RotateLeftWordRegisterMask: {
-        if (i.record)
-            throw std::runtime_error("record-form PowerPC rotate requires CR0 update");
         load_gpr(out, i.rt, 9);
         // PPC rotate-left is ARM64 ROR by (32 - SH) modulo 32.
         if (i.op == Op::RotateLeftWordRegisterMask) {
@@ -238,6 +236,10 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
             out.orr_w(11, 9, 11);
         }
         store_gpr(out, i.ra, 11);
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, -1, 1, 0);
+        }
         return;
     }
     case Op::MultiplyImmediate:
@@ -487,8 +489,6 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
     }
     case Op::ShiftLeftWord:
     case Op::ShiftRightWord: {
-        if (i.record)
-            throw std::runtime_error("record-form PowerPC shift requires CR0 update");
         // PPC X-form shifts use RS as the source, RA as the destination,
         // and the low six bits of RB as the shift count.
         load_gpr(out, i.rt, 9);
@@ -502,6 +502,10 @@ void emit_instruction(Arm64Encoder& out, const Instruction& i,
         out.cmp_w(12, 31);
         out.csel_w(11, 11, 31, 0); // EQ: shifted value if bit 5 is clear, else zero
         store_gpr(out, i.ra, 11);
+        if (i.record) {
+            out.cmp_w(11, 31);
+            write_cr_field_from_flags(out, 0, -1, 1, 0);
+        }
         return;
     }
     case Op::OrRegister:
