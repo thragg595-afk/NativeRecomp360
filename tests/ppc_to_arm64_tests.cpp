@@ -36,6 +36,8 @@ int main() {
         {0x7c642a14u, 0x60641234u}, 0x3000); // add r3,r4,r5; ori r4,r3,0x1234
     assert(arithmetic.size() == 9u * 4u);
     assert(word_at(arithmetic, 2) == 0x0b0a012bu);
+    // add r3,r4,r5 writes RT/rD (r3), not RA (r4).
+    assert(word_at(arithmetic, 3) == 0xb9000e6bu); // str w11, [x19, #12]
 
     bool unsupported = false;
     try {
