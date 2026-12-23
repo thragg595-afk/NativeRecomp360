@@ -99,7 +99,9 @@ Instruction decode_ppc(std::uint32_t word) {
         break;
     }
     case 31: {
-        const auto xo = static_cast<std::uint16_t>((word >> 1) & 0x3ff);
+        const auto xo_full = static_cast<std::uint16_t>((word >> 1) & 0x3ff);
+        const auto xo = static_cast<std::uint16_t>(xo_full & 0x1ffu);
+        out.overflow = (xo_full & 0x200u) != 0;
         switch (xo) {
         case 19: // mfcr
             out.op = Op::MoveFromConditionRegister;
@@ -250,7 +252,7 @@ std::string describe(const Instruction& i) {
     case Op::SubtractFromExtended: s << "subfe r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::AddZeroExtended: s << "addze r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
     case Op::AddMinusOneExtended: s << "addme r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
-    case Op::Add: s << "add r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
+    case Op::Add: s << (i.overflow ? "addo" : "add") << (i.record ? "." : "") << " r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::SubtractFrom: s << "subf r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::MultiplyLowWord: s << "mullw r" << unsigned(i.rt) << ", r" << unsigned(i.ra) << ", r" << unsigned(i.rb); break;
     case Op::Negate: s << "neg r" << unsigned(i.rt) << ", r" << unsigned(i.ra); break;
