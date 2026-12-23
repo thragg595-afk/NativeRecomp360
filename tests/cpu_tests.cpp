@@ -559,7 +559,7 @@ int main() {
         extended_integer_memory[i * 4 + 3] = static_cast<std::uint8_t>(w);
     }
     nr360::CpuState extended_integer_state{};
-    extended_integer_state.gpr[3] = 0x12345678u;
+    extended_integer_state.gpr[3] = 0x12345679u;
     extended_integer_state.gpr[4] = 0xaaaaaaaau;
     extended_integer_state.gpr[5] = 0u;
     extended_integer_state.gpr[6] = 4u;
@@ -578,7 +578,7 @@ int main() {
     assert(extended_integer_state.gpr[4] == 0x2aaaaaa1u);
     assert((extended_integer_state.cr >> 28) == 5u); // GT | SO
     extended_integer_interpreter.step(extended_integer_state);
-    assert(extended_integer_state.gpr[5] == 0x23456781u);
+    assert(extended_integer_state.gpr[5] == 0x23456791u);
     extended_integer_interpreter.step(extended_integer_state);
     assert(extended_integer_state.gpr[7] == 0x80000000u);
     extended_integer_interpreter.step(extended_integer_state);
