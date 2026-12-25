@@ -83,6 +83,52 @@ int main() {
     assert(run_state.gpr[5] == 7u);
     assert(run_state.pc == 0x4010u);
 
+    // Straight-line instructions are translated and cached as one dispatch
+    // block, while the instruction budget still stops at the requested PC.
+    program_memory.write32(0x4090u, (14u << 26) | (10u << 21) | 1u);
+    program_memory.write32(0x4094u, (14u << 26) | (11u << 21) | 2u);
+    program_memory.write32(0x4098u, (14u << 26) | (12u << 21) | 3u);
+    run_state = {};
+    run_state.pc = 0x4090u;
+    recompiler.clear_cache();
+    assert(recompiler.run(run_state, program_memory, 2, 0x4098u) == 2u);
+    assert(run_state.gpr[10] == 1u && run_state.gpr[11] == 2u);
+    assert(run_state.gpr[12] == 0u && run_state.pc == 0x4098u);
+    assert(recompiler.cached_blocks() == 1u);
+    assert(recompiler.run(run_state, program_memory, 1) == 1u);
+    assert(run_state.gpr[12] == 3u && run_state.pc == 0x409cu);
+
+    // A branch terminates a straight-line block; the following dispatch
+    // resumes at its target without executing the skipped fallthrough.
+    program_memory.write32(0x40a0u, (14u << 26) | (13u << 21) | 4u);
+    program_memory.write32(0x40a4u, (14u << 26) | (14u << 21) | 5u);
+    program_memory.write32(0x40a8u, 0x48000008u); // b 0x40b0
+    program_memory.write32(0x40acu, (14u << 26) | (15u << 21) | 99u);
+    program_memory.write32(0x40b0u, (14u << 26) | (16u << 21) | 6u);
+    run_state = {};
+    run_state.pc = 0x40a0u;
+    recompiler.clear_cache();
+    assert(recompiler.run(run_state, program_memory, 4) == 4u);
+    assert(run_state.gpr[13] == 4u && run_state.gpr[14] == 5u);
+    assert(run_state.gpr[15] == 0u && run_state.gpr[16] == 6u);
+    assert(run_state.pc == 0x40b4u);
+    assert(recompiler.cached_blocks() == 3u);
+
+    // A lookahead fetch fault must not prevent earlier valid instructions
+    // from executing before the next dispatch reports the fault.
+    nr360::GuestMemory edge_memory(4, 0x6000u);
+    edge_memory.write32(0x6000u, (14u << 26) | (17u << 21) | 7u);
+    run_state = {};
+    run_state.pc = 0x6000u;
+    bool edge_fetch_fault = false;
+    try {
+        (void)recompiler.run(run_state, edge_memory, 4);
+    } catch (const std::out_of_range&) {
+        edge_fetch_fault = true;
+    }
+    assert(edge_fetch_fault);
+    assert(run_state.gpr[17] == 7u && run_state.pc == 0x6004u);
+
     // A self-branch must consume one budget unit per dispatch, not spin in JIT.
     program_memory.write32(0x4020u, 0x48000000u);
     run_state.pc = 0x4020u;
