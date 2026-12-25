@@ -127,16 +127,62 @@ std::size_t DynamicRecompiler::run(
     if (!host_can_execute())
         throw std::runtime_error("dynamic PowerPC recompilation execution requires an AArch64 host");
 
+    constexpr std::size_t max_dispatch_block_instructions = 16;
     std::size_t executed = 0;
     while (executed < instruction_budget) {
         if (stop_pc && state.pc == *stop_pc) break;
 
-        // Fetch exactly one instruction. This deliberately makes every branch
-        // return to the dispatcher, so even a branch to itself consumes budget.
         const std::uint32_t instruction_pc = state.pc;
-        const std::uint32_t word = memory.read32(instruction_pc);
-        execute_block_impl(state, &memory, instruction_pc, {word}, true);
-        ++executed;
+        std::vector<std::uint32_t> words;
+        words.reserve(std::min(max_dispatch_block_instructions,
+                               instruction_budget - executed));
+
+        // Fetch ahead only through straight-line instructions. Control-flow
+        // instructions remain single-instruction dispatches so their taken
+        // paths always publish the destination before the next fetch.
+        words.push_back(memory.read32(instruction_pc));
+        const auto first = decode_ppc(words.front());
+        const bool first_is_branch =
+            first.op == Op::Branch ||
+            first.op == Op::BranchConditional ||
+            first.op == Op::BranchConditionalToLinkRegister ||
+            first.op == Op::BranchConditionalToCountRegister;
+
+        const std::size_t block_limit =
+            std::min(max_dispatch_block_instructions, instruction_budget - executed);
+        while (!first_is_branch && words.size() < block_limit) {
+            const auto next_pc = static_cast<std::uint32_t>(
+                static_cast<std::uint64_t>(instruction_pc) + words.size() * 4u);
+            if (stop_pc && next_pc == *stop_pc) break;
+
+            std::uint32_t next_word{};
+            try {
+                next_word = memory.read32(next_pc);
+            } catch (const std::out_of_range&) {
+                // Do not let speculative lookahead hide the valid instructions
+                // already fetched. Execute them, then report the fetch fault on
+                // the next dispatcher iteration if execution reaches it.
+                break;
+            }
+
+            const auto next = decode_ppc(next_word);
+            if (next.op == Op::Unsupported ||
+                next.op == Op::Branch ||
+                next.op == Op::BranchConditional ||
+                next.op == Op::BranchConditionalToLinkRegister ||
+                next.op == Op::BranchConditionalToCountRegister)
+                break;
+            words.push_back(next_word);
+        }
+
+        if (first.op == Op::Unsupported) {
+            // Preserve the normal translator diagnostic at the exact guest PC.
+            execute_block_impl(state, &memory, instruction_pc, words, false);
+        } else {
+            execute_block_impl(state, &memory, instruction_pc, words,
+                               first_is_branch);
+        }
+        executed += words.size();
     }
     return executed;
 }
